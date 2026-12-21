@@ -1,0 +1,14 @@
+README.md
+  h_5e1dac82b876c7 1-127
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d6bfa1dca0a6c21401471a81a144ca7b47eaabdd",
+  "prompts": {},
+  "humans": {
+    "h_5e1dac82b876c7": {
+      "author": "dybbuk <ondmatech@gmail.com>"
+    }
+  }
+}
