@@ -45,7 +45,7 @@ importers:
         version: 1.8.2
       drizzle-orm:
         specifier: ^0.45.4
-        version: 0.45.4(@cloudflare/workers-types@4.20260702.1)(gel@2.2.1)
+        version: 0.45.4(@cloudflare/workers-types@5.20261216.1)(gel@2.2.1)
       hono:
         specifier: ^4.13.27
         version: 4.13.27
@@ -54,8 +54,8 @@ importers:
         version: 4.6.7
     devDependencies:
       '@cloudflare/workers-types':
-        specifier: ^4.20241205.0
-        version: 4.20260702.1
+        specifier: ^5.20261216.1
+        version: 5.20261216.1
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
@@ -113,11 +113,11 @@ importers:
     dependencies:
       drizzle-orm:
         specifier: ^0.45.4
-        version: 0.45.4(@cloudflare/workers-types@4.20260702.1)(gel@2.2.1)
+        version: 0.45.4(@cloudflare/workers-types@5.20261216.1)(gel@2.2.1)
     devDependencies:
       '@cloudflare/workers-types':
-        specifier: ^4.20241205.0
-        version: 4.20260702.1
+        specifier: ^5.20261216.1
+        version: 5.20261216.1
 
   packages/import-engine:
     dependencies:
@@ -189,9 +189,6 @@ packages:
     engines: {node: '>=16'}
     cpu: [x64]
     os: [win32]
-
-  '@cloudflare/workers-types@4.20260702.1':
-    resolution: {integrity: sha512-mOhf5TUEB1m2vPrxtqoIGfz0fUC9xyxRDx5gWHy5s+OCo6dcV+g7wI1R7gYCMFohhqF/2y2xeKVwMwCJjfn/WA==}
 
   '@cloudflare/workers-types@5.20261216.1':
     resolution: {integrity: sha512-/mL94z0tfDmCqzcRegW8hJ/O8R8qMXXcTISmmmbWWVg7+t3m9O7s4h9o+NeIES5ZQH1i7C/rx6jg4Z4W5AgATw==}
@@ -1824,8 +1821,6 @@ snapshots:
   '@cloudflare/workerd-windows-64@1.20261216.1':
     optional: true
 
-  '@cloudflare/workers-types@4.20260702.1': {}
-
   '@cloudflare/workers-types@5.20261216.1': {}
 
   '@cloudflare/workers-utils@0.67.0(vitest@4.1.12(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)))':
@@ -2471,9 +2466,9 @@ snapshots:
 
   dotenv@16.3.1: {}
 
-  drizzle-orm@0.45.4(@cloudflare/workers-types@4.20260702.1)(gel@2.2.1):
+  drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261216.1)(gel@2.2.1):
     optionalDependencies:
-      '@cloudflare/workers-types': 4.20260702.1
+      '@cloudflare/workers-types': 5.20261216.1
       gel: 2.2.1
 
   dunder-proto@1.0.1:
