@@ -15,6 +15,7 @@
     "@kessef/ledger-engine": "workspace:*",
     "@kessef/ma-cgnc": "workspace:*",
     "@kessef/ma-edi": "workspace:*",
+    "@kessef/ma-payroll": "workspace:*",
     "hono": "^4.13.27",
     "drizzle-orm": "^0.45.4",
     "zod": "^4.6.7",

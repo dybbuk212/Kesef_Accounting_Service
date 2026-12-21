@@ -29,16 +29,18 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 type AddedPrime = PayrollPrimeInput & { key: number };
 
 type Props = {
-  onPosted: (e: DemoEntry) => void;
+  onPosted: (e: DemoEntry) => void | Promise<boolean>;
   onNavigate: (p: PageKey) => void;
+  activeOrgName?: string | null;
 };
 
-export function PayrollPage({ onPosted, onNavigate }: Props) {
+export function PayrollPage({ onPosted, onNavigate, activeOrgName }: Props) {
   const [step, setStep] = useState(0);
+  const orgDisplay = activeOrgName || DEMO_ORG.legalName;
 
-  // Étape 1 — Société (pré-remplie avec l'organisation démo)
+  // Étape 1 — Société (pré-remplie avec l'organisation active)
   const [company, setCompany] = useState({
-    raisonSociale: DEMO_ORG.legalName,
+    raisonSociale: orgDisplay,
     ice: DEMO_ORG.ice,
     if_: DEMO_ORG.identifiantFiscal,
     rc: `${DEMO_ORG.rcNumber} ${DEMO_ORG.rcCity}`,
@@ -75,6 +77,8 @@ export function PayrollPage({ onPosted, onNavigate }: Props) {
   const [retraiteComplementaire, setRetraiteComplementaire] = useState("");
 
   const [postedConfirmation, setPostedConfirmation] = useState<string | null>(null);
+  const [posting, setPosting] = useState(false);
+  const [postError, setPostError] = useState<string | null>(null);
 
   const salaireBaseCentimes = toCentimes(employee.salaireBase);
   const result = useMemo(
@@ -149,7 +153,9 @@ export function PayrollPage({ onPosted, onNavigate }: Props) {
   const moisLabel = `${MONTHS_FR[(Number(monthStr) || 1) - 1]} ${yearStr}`;
   const employeeFullName = `${employee.prenom} ${employee.nom}`.trim();
 
-  const postToJournal = () => {
+  const postToJournal = async () => {
+    setPosting(true);
+    setPostError(null);
     const entryId = crypto.randomUUID();
     const lines = buildPayrollJournalLines(result, employeeFullName);
     const entry: DemoEntry = {
@@ -161,8 +167,18 @@ export function PayrollPage({ onPosted, onNavigate }: Props) {
       status: "posted",
       lines: lines.map((l, i) => ({ id: `${entryId}-l${i}`, ...l })),
     };
-    onPosted(entry);
-    setPostedConfirmation(entry.pieceNumber);
+    try {
+      const ok = await onPosted(entry);
+      if (ok === false) {
+        setPostError("Écriture non comptabilisée — vérifiez le bandeau d'erreur en haut de la page.");
+        return;
+      }
+      setPostedConfirmation(entry.pieceNumber);
+    } catch (err) {
+      setPostError(err instanceof Error ? err.message : "Erreur lors de la comptabilisation.");
+    } finally {
+      setPosting(false);
+    }
   };
 
   const canContinue = step !== 1 || salaireBaseCentimes > 0;
@@ -171,7 +187,7 @@ export function PayrollPage({ onPosted, onNavigate }: Props) {
     <div>
       <PageHeader
         title="Gestion de la paie"
-        subtitle={`${frDateLabel()} · ${DEMO_ORG.legalName} · CNSS 4,48 % plafonnée · AMO 2,26 % · Comptabilisation 6171 / 4211 / 4441 / 44525`}
+        subtitle={`${frDateLabel()} · ${orgDisplay} · CNSS 4,48 % plafonnée · AMO 2,26 % · Comptabilisation 6171 / 4211 / 4441 / 44525`}
         right={step === 4 ? (
           <>
             <button type="button" onClick={() => window.print()}
@@ -182,13 +198,18 @@ export function PayrollPage({ onPosted, onNavigate }: Props) {
               className="flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50">
               <Download className="h-4 w-4" /> PDF bulletin + 9421
             </button>
-            <button type="button" onClick={postToJournal} disabled={postedConfirmation !== null}
+            <button type="button" onClick={() => void postToJournal()} disabled={posting || postedConfirmation !== null}
               className="flex items-center gap-1.5 rounded-full bg-[#8fe14a] px-5 py-2.5 text-sm font-bold text-slate-900 shadow-[0_4px_16px_rgba(120,200,40,0.35)] transition hover:brightness-95 disabled:opacity-60">
-              <Check className="h-4 w-4" strokeWidth={3} /> {postedConfirmation ? "Comptabilisée ✓" : "Comptabiliser dans le journal"}
+              <Check className="h-4 w-4" strokeWidth={3} /> {posting ? "Comptabilisation…" : postedConfirmation ? "Comptabilisée ✓" : "Comptabiliser dans le journal"}
             </button>
           </>
         ) : undefined}
       />
+      {postError && (
+        <div className="no-print mb-4 rounded-2xl border border-red-200 bg-red-50 px-5 py-3 text-sm text-red-800" role="alert">
+          {postError}
+        </div>
+      )}
 
       {/* Step progress */}
       <div className="no-print mb-5 flex flex-wrap items-center gap-1.5">

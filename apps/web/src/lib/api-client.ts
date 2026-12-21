@@ -152,6 +152,16 @@ export const ledgerApi = {
     return `/api/liasse/export-csv?${qs.toString()}`;
   },
   recalculerLiasse: (qs = "") => apiFetch(`/api/liasse/recalculer${qs}`, { method: "POST" }),
+  payrollEmployes: () => apiFetch("/api/payroll/employes"),
+  payrollCreateEmploye: (payload: unknown) =>
+    apiFetch("/api/payroll/employes", { method: "POST", body: JSON.stringify(payload) }),
+  payrollCalculate: (payload: unknown) =>
+    apiFetch("/api/payroll/calculate", { method: "POST", body: JSON.stringify(payload) }),
+  payrollBulletins: (qs = "") => apiFetch(`/api/payroll/bulletins${qs}`),
+  payrollSaveBulletin: (payload: unknown) =>
+    apiFetch("/api/payroll/bulletins", { method: "POST", body: JSON.stringify(payload) }),
+  payrollEtat9421: (annee?: number) =>
+    apiFetch(`/api/payroll/etat-9421${annee ? `?annee=${annee}` : ""}`),
   calculateAmortissements: (payload: unknown) =>
     apiFetch("/api/ledger/reports/amortissements/calculate", { method: "POST", body: JSON.stringify(payload) }),
   accounts: () => apiFetch("/api/ledger/accounts"),

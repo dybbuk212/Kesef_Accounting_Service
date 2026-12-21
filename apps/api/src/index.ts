@@ -8,7 +8,7 @@ import { auditLog } from "./middleware/audit";
 import { entriesRoute } from "./routes/entries";
 import { accountsRoute } from "./routes/accounts";
 import { journalsRoute } from "./routes/journals";
-import { reportsRoute } from "./routes/reports";
+import { handleGrandLivre, reportsRoute } from "./routes/reports";
 import { orgsRoute } from "./routes/orgs";
 import { authRoute } from "./routes/auth";
 import { ediRoute } from "./routes/edi";
@@ -17,6 +17,7 @@ import { importsRoute } from "./routes/imports";
 import { invoicesRoute } from "./routes/invoices";
 import { exercicesRoute } from "./routes/exercices";
 import { treasuryRoute } from "./routes/treasury";
+import { payrollRoute } from "./routes/payroll";
 import { handleEdiQueue, type EdiQueueMessage } from "./queues/edi-consumer";
 import { handleImportQueue, type ImportQueueMessage } from "./queues/import-consumer";
 
@@ -70,15 +71,36 @@ base.route("/api/memberships", orgsRoute);
 const tenantApiLimit = rateLimit({ limit: 120, windowMs: 60_000, keyPrefix: "tenant", perOrg: true });
 
 // Tenant-plane routes: session + membership + tenant D1 binding + rate limit + audit log
+base.use("/api/ledger", requireAuth, resolveTenant, tenantApiLimit, auditLog);
 base.use("/api/ledger/*", requireAuth, resolveTenant, tenantApiLimit, auditLog);
 // Alias /api/liasse/* (bilan, liasse20, tabs 1-20, PDF/CSV/SIMPL exports, closing gatekeeper) — same guards.
 base.use("/api/liasse/*", requireAuth, resolveTenant, tenantApiLimit, auditLog);
 base.use("/api/invoices/*", requireAuth, resolveTenant, tenantApiLimit, auditLog);
 base.use("/api/exercices/*", requireAuth, resolveTenant, tenantApiLimit, auditLog);
 base.use("/api/treasury/*", requireAuth, resolveTenant, tenantApiLimit, auditLog);
+base.use("/api/payroll/*", requireAuth, resolveTenant, tenantApiLimit, auditLog);
+base.use("/api/grand-livre", requireAuth, resolveTenant, tenantApiLimit, auditLog);
+base.use("/api/grand-livre/*", requireAuth, resolveTenant, tenantApiLimit, auditLog);
 
 export const app = base
   .get("/health", (c) => c.json({ ok: true, service: "kessef-api", timestamp: Date.now() }))
+  .get("/api/ledger", (c) =>
+    c.json({
+      ok: true,
+      orgId: c.get("activeOrgId"),
+      endpoints: [
+        "/api/ledger/accounts",
+        "/api/ledger/journals",
+        "/api/ledger/journals/fiscal-years",
+        "/api/ledger/entries",
+        "/api/ledger/reports/balance",
+        "/api/ledger/reports/bilan",
+        "/api/ledger/reports/grand-livre",
+        "/api/ledger/payroll",
+      ],
+    }),
+  )
+  .get("/api/grand-livre", handleGrandLivre)
   .route("/api/ledger/entries", entriesRoute)
   .route("/api/ledger/accounts", accountsRoute)
   .route("/api/ledger/journals", journalsRoute)
@@ -88,6 +110,8 @@ export const app = base
   .route("/api/invoices", invoicesRoute)
   .route("/api/exercices", exercicesRoute)
   .route("/api/treasury", treasuryRoute)
+  .route("/api/ledger/payroll", payrollRoute)
+  .route("/api/payroll", payrollRoute)
   .route("/api/ledger/edi", ediRoute)
   .route("/api/ledger/bank", bankRoute)
   .route("/api/ledger/imports", importsRoute);
@@ -101,9 +125,21 @@ app.notFound((c) => c.json({ code: "NOT_FOUND", message: "Route not found." }, 4
 
 export type AppType = typeof app;
 
+/** Strip trailing slashes on /api/* paths so e.g. /api/ledger/journals/ never 404s. */
+function stripTrailingApiSlash(request: Request): Request {
+  const url = new URL(request.url);
+  if (url.pathname.startsWith("/api/") && url.pathname.length > 5 && url.pathname.endsWith("/")) {
+    url.pathname = url.pathname.replace(/\/+$/, "");
+    return new Request(url.toString(), request);
+  }
+  return request;
+}
+
 /** Same Worker serves HTTP + queue consumers (EDI + bulk import). */
 export default {
-  fetch: app.fetch,
+  fetch(request: Request, env: AppEnv["Bindings"], ctx: ExecutionContext) {
+    return app.fetch(stripTrailingApiSlash(request), env, ctx);
+  },
   async queue(batch: MessageBatch<unknown>, env: AppEnv["Bindings"]) {
     if (batch.queue === "kessef-import-jobs") {
       await handleImportQueue(batch as MessageBatch<ImportQueueMessage>, env);

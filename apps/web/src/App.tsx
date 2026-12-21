@@ -133,7 +133,7 @@ export default function App() {
   /** Load journals + fiscal years + all entries (paged) from the tenant API. */
   const hydrate = useCallback(async () => {
     const [journalsRes, fyRes] = await Promise.all([
-      apiJson<{ items: ApiJournal[] }>("/api/ledger/journals/"),
+      apiJson<{ items: ApiJournal[] }>("/api/ledger/journals"),
       apiJson<{ items: ApiFiscalYear[] }>("/api/ledger/journals/fiscal-years"),
     ]);
     journalsRef.current = journalsRes.items;
@@ -300,42 +300,73 @@ export default function App() {
     setEntries((prev) => [...prev, ...imported]);
   }, []);
 
-  const addEntry = useCallback((entry: DemoEntry) => {
+  const addEntry = useCallback(async (entry: DemoEntry): Promise<boolean> => {
     if (!hasRealApi) {
       setEntries((prev) => [...prev, entry]);
-      return;
+      return true;
     }
-    void (async () => {
-      try {
-        const fy = fiscalYearsRef.current.find(
+    try {
+      let fy = fiscalYearsRef.current.find(
+        (f) => entry.entryDate >= f.startDate && entry.entryDate <= f.endDate && f.status === "open",
+      );
+      let journal = journalsRef.current.find((j) => j.code === entry.journalCode);
+
+      // Lazily re-fetch journals & fiscal years if cache was empty or stale.
+      if (!fy || !journal) {
+        const [journalsRes, fyRes] = await Promise.all([
+          apiJson<{ items: ApiJournal[] }>("/api/ledger/journals"),
+          apiJson<{ items: ApiFiscalYear[] }>("/api/ledger/journals/fiscal-years"),
+        ]);
+        journalsRef.current = journalsRes.items;
+        fiscalYearsRef.current = fyRes.items;
+        journal = journalsRef.current.find((j) => j.code === entry.journalCode);
+        fy = fiscalYearsRef.current.find(
           (f) => entry.entryDate >= f.startDate && entry.entryDate <= f.endDate && f.status === "open",
         );
-        const journal = journalsRef.current.find((j) => j.code === entry.journalCode);
-        if (!fy || !journal) {
-          throw new Error("Exercice fiscal ouvert ou journal introuvable côté serveur — vérifiez l'organisation et l'exercice dans D1.");
-        }
-        const res = await apiJson<{ id: string; pieceNumber: string; status: string }>("/api/ledger/entries", {
-          method: "POST",
-          body: JSON.stringify({
-            fiscalYearId: fy.id,
-            journalId: journal.id,
-            entryDate: entry.entryDate,
-            reference: entry.reference ?? undefined,
-            postImmediately: entry.status === "posted",
-            lines: entry.lines.map((l) => ({
-              accountCode: l.accountCode, label: l.label,
-              debitCentimes: l.debitCentimes, creditCentimes: l.creditCentimes,
-            })),
-          }),
-        });
-        setEntries((prev) => [...prev, {
-          ...entry, id: res.id, pieceNumber: res.pieceNumber,
-          status: res.status === "draft" ? "draft" : "posted",
-        }]);
-      } catch (err) {
-        setSyncError(err instanceof Error ? err.message : "Écriture non synchronisée avec le serveur.");
       }
-    })();
+
+      // If no fiscal year covers entryDate yet, auto-create YYYY (e.g. fy_2026) once.
+      if (!fy) {
+        const yearCode = entry.entryDate.slice(0, 4);
+        if (/^\d{4}$/.test(yearCode)) {
+          const created = await apiJson<ApiFiscalYear>("/api/ledger/journals/fiscal-years", {
+            method: "POST",
+            body: JSON.stringify({ code: yearCode }),
+          }).catch(() => null);
+          if (created && created.status === "open") {
+            fiscalYearsRef.current = [...fiscalYearsRef.current, created];
+            fy = created;
+          }
+        }
+      }
+
+      if (!fy || !journal) {
+        throw new Error("Exercice fiscal ouvert ou journal introuvable côté serveur — vérifiez l'organisation et l'exercice dans D1.");
+      }
+      const res = await apiJson<{ id: string; pieceNumber: string; status: string }>("/api/ledger/entries", {
+        method: "POST",
+        body: JSON.stringify({
+          fiscalYearId: fy.id,
+          journalId: journal.id,
+          entryDate: entry.entryDate,
+          reference: entry.reference ?? undefined,
+          postImmediately: entry.status === "posted",
+          lines: entry.lines.map((l) => ({
+            accountCode: l.accountCode, label: l.label,
+            debitCentimes: l.debitCentimes, creditCentimes: l.creditCentimes,
+          })),
+        }),
+      });
+      setEntries((prev) => [...prev, {
+        ...entry, id: res.id, pieceNumber: res.pieceNumber,
+        status: res.status === "draft" ? "draft" : "posted",
+      }]);
+      setSyncError(null);
+      return true;
+    } catch (err) {
+      setSyncError(err instanceof Error ? err.message : "Écriture non synchronisée avec le serveur.");
+      return false;
+    }
   }, []);
 
   /** Contrepassation: posted entries are immutable — create the mirror entry. */
@@ -445,7 +476,7 @@ export default function App() {
               existingEntries={entries} onImportEntries={importEntries} onNavigate={setPage} />
           )}
           {page === "balance" && <BalancePage entries={entries} />}
-          {page === "bilan" && <BilanPage entries={entries} />}
+          {page === "bilan" && <BilanPage entries={entries} activeOrgName={activeOrgName} onNavigate={setPage} />}
           {page === "liasse" && (
             <LiassePage
               entries={entries}
@@ -456,7 +487,7 @@ export default function App() {
           {page === "grand-livre" && <GrandLivrePage entries={entries} />}
           {page === "comptes" && <ChartOfAccountsPage />}
           {page === "edi" && <EdiExportsPage entries={entries} />}
-          {page === "paie" && <PayrollPage onPosted={addEntry} onNavigate={setPage} />}
+          {page === "paie" && <PayrollPage onPosted={addEntry} onNavigate={setPage} activeOrgName={activeOrgName} />}
         </>
       )}
     </AppShell>

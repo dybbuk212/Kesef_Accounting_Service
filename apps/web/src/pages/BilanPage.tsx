@@ -7,7 +7,7 @@ import {
 import { accountBalances, DEMO_ORG, FISCAL_YEAR, type DemoEntry } from "../lib/demo-data";
 import { hasRealApi, ledgerApi, openAuthenticatedDocument, readApiError } from "../lib/api-client";
 import type { BilanApiResponse, FiscalYearDto } from "../lib/api-types";
-import { frDateLabel, PageHeader } from "../components/layout/AppShell";
+import { frDateLabel, PageHeader, type PageKey } from "../components/layout/AppShell";
 
 const fmt = (c: number) => formatCentimesToMad(c);
 
@@ -22,9 +22,11 @@ const FALLBACK_FY: FiscalYearDto = {
 
 type Props = {
   entries: DemoEntry[];
+  activeOrgName?: string | null;
+  onNavigate?: (p: PageKey) => void;
 };
 
-export function BilanPage({ entries }: Props) {
+export function BilanPage({ entries, activeOrgName, onNavigate }: Props) {
   const [exercices, setExercices] = useState<FiscalYearDto[]>([FALLBACK_FY]);
   const [exerciceId, setExerciceId] = useState<string>(FALLBACK_FY.id);
   const [apiBilan, setApiBilan] = useState<BilanApiResponse | null>(null);
@@ -115,9 +117,19 @@ export function BilanPage({ entries }: Props) {
     <div>
       <PageHeader
         title="Bilan"
-        subtitle={`${frDateLabel()} · ${DEMO_ORG.legalName} · PCM / CGNC Maroc · Tableau n°1 Actif, Passif & CPC`}
+        subtitle={`${frDateLabel()} · ${activeOrgName || DEMO_ORG.legalName} · PCM / CGNC Maroc · Tableau n°1 Actif, Passif & CPC`}
         right={
           <>
+            {onNavigate && (
+              <button
+                type="button"
+                onClick={() => onNavigate("liasse")}
+                className="flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50"
+              >
+                <Scale className="h-4 w-4 text-emerald-600" />
+                Liasse (20 tableaux) →
+              </button>
+            )}
             <select
               value={exerciceId}
               onChange={(e) => {

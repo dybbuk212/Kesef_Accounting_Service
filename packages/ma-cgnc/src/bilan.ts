@@ -173,7 +173,7 @@ const PASSIF_DEFS: PassifDef[] = [
   // Dettes du passif circulant (f)
   { code: "P_FOURNISSEURS", label: "Fournisseurs et comptes rattachés", section: "II", match: byPrefix(["441"]), signed: true },
   { code: "P_CLIENTS_CREDITEURS", label: "Clients créditeurs, avances et acomptes", section: "II", match: byPrefix(["442"]), signed: true },
-  { code: "P_PERSONNEL", label: "Personnel", section: "II", match: byPrefix(["443"]), signed: true },
+  { code: "P_PERSONNEL", label: "Personnel", section: "II", match: byPrefix(["443", "421"]), signed: true },
   { code: "P_ORG_SOCIAUX", label: "Organismes sociaux", section: "II", match: byPrefix(["444"]), signed: true },
   { code: "P_ETAT", label: "État", section: "II", match: byPrefix(["445"]), signed: true },
   { code: "P_ASSOCIES", label: "Comptes d'associés", section: "II", match: byPrefix(["446"]), signed: true },

@@ -41,6 +41,9 @@ importers:
       '@kessef/ma-edi':
         specifier: workspace:*
         version: link:../../packages/ma-edi
+      '@kessef/ma-payroll':
+        specifier: workspace:*
+        version: link:../../packages/ma-payroll
       '@noble/hashes':
         specifier: ^1.7.0
         version: 1.8.2

@@ -1,4 +1,4 @@
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { z } from "zod";
 import { and, asc, eq, gte, lte } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
@@ -386,6 +386,8 @@ async function handleRecalculer(c: any) {
 
 reportsRoute.get("/recalculer", handleRecalculer);
 reportsRoute.post("/recalculer", handleRecalculer);
+reportsRoute.get("/recalculate", handleRecalculer);
+reportsRoute.post("/recalculate", handleRecalculer);
 
 /** Printable HTML report for Bilan or full Liasse 20 (browser Print -> PDF). */
 reportsRoute.get("/export-pdf", async (c) => {
@@ -506,7 +508,7 @@ reportsRoute.get("/export-pdf", async (c) => {
 });
 
 /** Synchronous UBL 2.1 / SIMPL-TVA XML summary built from issued invoices (or ledger fallback). */
-reportsRoute.get("/export-simpl/tva", async (c) => {
+async function handleExportSimplTva(c: Context<AppEnv>) {
   const period = (c.req.query("period") || `${new Date().getUTCFullYear()}-${String(new Date().getUTCMonth() + 1).padStart(2, "0")}`).trim();
   if (!/^\d{4}(-\d{2})?$/.test(period)) {
     return c.json({ code: "INVALID_PERIOD", message: "Format période invalide (YYYY-MM ou YYYY)." }, 400);
@@ -580,7 +582,10 @@ reportsRoute.get("/export-simpl/tva", async (c) => {
     "Content-Type": "application/xml; charset=utf-8",
     "Content-Disposition": `attachment; filename="SIMPL-TVA-${period}.xml"`,
   });
-});
+}
+
+reportsRoute.get("/export-simpl/tva", handleExportSimplTva);
+reportsRoute.get("/export-simpl", handleExportSimplTva);
 
 reportsRoute.get("/liasse.csv", async (c) => {
   const { exercice, liasse20 } = await buildLiasse20(c);
@@ -615,14 +620,16 @@ reportsRoute.get("/export-csv", async (c) => {
   return c.text("\ufeff" + sheetsToCsv(sections), 200, { "Content-Type": "text/csv; charset=utf-8" });
 });
 
-reportsRoute.get("/grand-livre", async (c) => {
+export async function handleGrandLivre(c: Context<AppEnv>) {
   const accountCode = c.req.query("accountCode");
   const all = await postedLinesInRange(c, c.req.query("from"), c.req.query("to"));
   const items = accountCode ? all.filter((l) => l.accountCode === accountCode) : all;
   let running = 0;
   const withRunning = items.map((l) => { running += l.debitCentimes - l.creditCentimes; return { ...l, runningSoldeCentimes: running }; });
   return c.json({ items: withRunning });
-});
+}
+
+reportsRoute.get("/grand-livre", handleGrandLivre);
 
 reportsRoute.get("/journal-general", async (c) => {
   const items = await postedLinesInRange(c, c.req.query("from"), c.req.query("to"));
