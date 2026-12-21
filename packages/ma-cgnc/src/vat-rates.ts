@@ -1,13 +1,29 @@
 /**
- * Moroccan TVA rates (basis points). Standard 20%, reduced 14% (vestiaire etc.),
- * 10% (services bancaires, transports…), 7% (eau/électricité, produits de base),
- * 0% export / exonéré. Kept as data — never hard-code a rate inside a journal line.
+ * Moroccan TVA rates (basis points) — CGI 2026 reform: convergence toward
+ * **20% (normal) / 10% (réduit) / 0% (export, exonéré)** for new operations.
+ * The former 14% and 7% rates are **archived**: still recognised so historical
+ * journal lines and invoices stay valid, but no longer active for new entries.
+ * Kept as data — never hard-code a rate inside a journal line.
  */
+export const MA_VAT_RATES_BP_ACTIVE = [2000, 1000, 0] as const;
+/** Abrogated rates kept for historical documents only. */
+export const MA_VAT_RATES_BP_ARCHIVED = [1400, 700] as const;
 export const MA_VAT_RATES_BP = [2000, 1400, 1000, 700, 0] as const;
 export type MaVatRateBp = (typeof MA_VAT_RATES_BP)[number];
+export type MaActiveVatRateBp = (typeof MA_VAT_RATES_BP_ACTIVE)[number];
 
 export function isKnownVatRate(bp: number | null | undefined): boolean {
   return bp != null && (MA_VAT_RATES_BP as readonly number[]).includes(bp);
+}
+
+/** Rate usable for a NEW operation under the 2026 CGI (20% / 10% / 0%). */
+export function isActiveVatRateBp(bp: number | null | undefined): boolean {
+  return bp != null && (MA_VAT_RATES_BP_ACTIVE as readonly number[]).includes(bp);
+}
+
+/** Rate abrogated by the reform — historical invoices/entries only. */
+export function isArchivedVatRateBp(bp: number | null | undefined): boolean {
+  return bp != null && (MA_VAT_RATES_BP_ARCHIVED as readonly number[]).includes(bp);
 }
 
 /**

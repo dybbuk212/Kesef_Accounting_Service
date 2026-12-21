@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeLiasse, computeLiasse20, validateLiasseCrossChecks, type AccountBalance } from "../src/index";
+import { computeLiasse, computeLiasse20, evaluateClosingGate, validateLiasseCrossChecks, type AccountBalance } from "../src/index";
 
 // Same reference balance as audit-balance.test.ts (ΣD = ΣC = 1 794 000 centimes).
 const balances: AccountBalance[] = [
@@ -83,5 +83,32 @@ describe("validations paie / 9421 ↔ balance", () => {
     const ir = checks.find((x) => x.id === "paie-ir-44525");
     expect(ir?.ok).toBe(false);
     expect(ir?.ecartCentimes).toBe(46_113);
+  });
+});
+
+describe("gatekeeper de clôture d'exercice", () => {
+  it("clôture autorisée quand tous les contrôles passent", () => {
+    const checks = validateLiasseCrossChecks({
+      liasse: computeLiasse(balances),
+      liasse20: computeLiasse20({ balances }),
+      balances,
+    });
+    const gate = evaluateClosingGate(checks);
+    expect(gate.canClose).toBe(true);
+    expect(gate.blocking).toHaveLength(0);
+  });
+
+  it("clôture bloquée dès qu'un contrôle est en écart", () => {
+    const tampered: AccountBalance[] = balances.map((b) =>
+      b.code === "4455" ? { ...b, creditCentimes: 0 } : b,
+    );
+    const checks = validateLiasseCrossChecks({
+      liasse: computeLiasse(tampered),
+      liasse20: computeLiasse20({ balances: tampered }),
+      balances: tampered,
+    });
+    const gate = evaluateClosingGate(checks);
+    expect(gate.canClose).toBe(false);
+    expect(gate.blocking.map((c) => c.id)).toContain("bilan-equilibre");
   });
 });

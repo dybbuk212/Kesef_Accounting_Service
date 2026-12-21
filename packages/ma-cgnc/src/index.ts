@@ -8,3 +8,4 @@ export * from "./liasse";
 export * from "./liasse20";
 export * from "./classify";
 export * from "./validations";
+export * from "./einvoice";

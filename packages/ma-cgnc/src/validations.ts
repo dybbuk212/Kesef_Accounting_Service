@@ -61,6 +61,22 @@ function netCredit(balances: readonly AccountBalance[], prefix: string): number 
   return -netDebit(balances, prefix);
 }
 
+export interface ClosingGateResult {
+  canClose: boolean;
+  /** Contrôles en écart — la clôture de l'exercice doit être bloquée tant qu'il y en a. */
+  blocking: CrossValidation[];
+}
+
+/**
+ * Gatekeeper de clôture (Part 6 du document 2026) : un exercice ne peut
+ * être clôturé que si TOUS les contrôles croisés passent. Alimenter avec
+ * `validateLiasseCrossChecks` (incl. le rapprochement paie/9421-617-4441-44525).
+ */
+export function evaluateClosingGate(checks: readonly CrossValidation[]): ClosingGateResult {
+  const blocking = checks.filter((c) => !c.ok);
+  return { canClose: blocking.length === 0, blocking };
+}
+
 export function validateLiasseCrossChecks(input: ValidateLiasseInput): CrossValidation[] {
   const { liasse, liasse20: l20, balances } = input;
   const bilan = liasse.bilan;
