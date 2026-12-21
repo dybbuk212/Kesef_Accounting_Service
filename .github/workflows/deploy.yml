@@ -8,20 +8,27 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+      # No `version:` here either — read pnpm version from packageManager
+      # (see ci.yml; duplicate version spec fails the job in ~5s).
       - uses: pnpm/action-setup@v4
-        with: { version: 9 }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm turbo test
-      - run: pnpm exec wrangler d1 migrations apply kessef-control --remote
+      # Single-database quickstart: the one D1 is named "kessef" (not
+      # "kessef-control"). The full setup SQL is idempotent, so re-running
+      # it on every deploy is safe (tables IF NOT EXISTS, INSERT OR IGNORE).
+      - name: Apply D1 setup (idempotent)
+        run: pnpm exec wrangler d1 execute kessef --remote --file=../../sql/kessef-full-setup.sql
         working-directory: apps/api
         env: { CLOUDFLARE_API_TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}", CLOUDFLARE_ACCOUNT_ID: "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}" }
-      - run: pnpm --filter @kessef/api deploy
+      - name: Deploy API (Worker + queues)
+        run: pnpm --filter @kessef/api deploy
         env: { CLOUDFLARE_API_TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}", CLOUDFLARE_ACCOUNT_ID: "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}" }
       - run: pnpm --filter @kessef/web build
-      - uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: "${{ secrets.CLOUDFLARE_API_TOKEN }}"
-          accountId: "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}"
+      # Pages project "kessef-web" must already exist (create it once in the
+      # dashboard: Workers & Pages -> Create -> Pages -> Import repository).
+      - name: Deploy Web (Pages)
+        run: pnpm exec wrangler pages deploy apps/web/dist --project-name kessef-web --branch main
+        env: { CLOUDFLARE_API_TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}", CLOUDFLARE_ACCOUNT_ID: "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}" }

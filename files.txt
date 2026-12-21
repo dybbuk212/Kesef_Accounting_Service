@@ -110,6 +110,12 @@ pnpm-lock.yaml
 pnpm-workspace.yaml
 scripts/migrate-tenants.ts
 scripts/provision-tenant-d1.ts
+sql/console/01-control.sql
+sql/console/02-tenant-ledger.sql
+sql/console/03-triggers.sql
+sql/console/04-bank.sql
+sql/console/05-seed.sql
+sql/console/06-verify.sql
 sql/kessef-full-setup.sql
 tsconfig.base.json
 turbo.json

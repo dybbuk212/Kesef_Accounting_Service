@@ -1,31 +1,23 @@
 -- =====================================================================
--- KESSEF — FULL D1 SETUP SCRIPT (single database quickstart)
+-- KESSEF - FULL D1 SETUP SCRIPT (single database quickstart)
 -- =====================================================================
--- How to run:
---   Option A (Cloudflare dashboard): D1 > kessef > Console > paste this
---     whole file > Execute.
---   Option B (Wrangler): from apps/api/
---     pnpm exec wrangler d1 execute kessef --remote --file=../../sql/kessef-full-setup.sql
---
--- This ONE database hosts BOTH planes for a single-company start:
---   control plane : users, organizations, memberships, sessions, edi_jobs, import_jobs
---   tenant plane  : fiscal_years, journals, accounts, tiers, journal_entries,
---                   entry_lines, bank_accounts, bank_statement_lines
--- Table names do not collide, so sharing one D1 works. For multi-tenant
--- production later, give each company its own D1 (see DEPLOY.md §5) —
--- the tenant section below is exactly what each tenant DB needs.
---
--- Idempotent: CREATE TABLE/INDEX/TRIGGER IF NOT EXISTS + INSERT OR IGNORE.
--- Safe to re-run. Money is INTEGER centimes everywhere.
+-- Run either:
+--   A) Wrangler (recommended for the whole file):
+--      cd apps/api && pnpm exec wrangler d1 execute kessef --remote --file=../../sql/kessef-full-setup.sql
+--   B) D1 Console: paste files from sql/console/ ONE AT A TIME, in order
+--      01-control.sql -> 02-tenant-ledger.sql -> 03-triggers.sql ->
+--      04-bank.sql -> 05-seed.sql   (the Console chokes on one giant
+--      multi-statement paste with "No SQL statements detected")
+-- Idempotent: CREATE ... IF NOT EXISTS + INSERT OR IGNORE. Safe to re-run.
 -- =====================================================================
 
 
 -- =====================================================================
--- 1) CONTROL PLANE — users / orgs / sessions / EDI + import jobs
+-- 1) CONTROL PLANE
 -- =====================================================================
 
 -- Kessef control plane (kessef-control D1): users, orgs, sessions, EDI jobs.
-PRAGMA foreign_keys = ON;
+-- (foreign_keys enforcement is ON by default in Cloudflare D1)
 
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
@@ -108,11 +100,11 @@ CREATE INDEX IF NOT EXISTS idx_import_jobs_org ON import_jobs(org_id, created_at
 
 
 -- =====================================================================
--- 2) TENANT LEDGER — fiscal years / journals / CGNC accounts / tiers / entries
+-- 2) TENANT LEDGER
 -- =====================================================================
 
 -- Kessef tenant ledger (one D1 per company). Money = INTEGER centimes.
-PRAGMA foreign_keys = ON;
+-- (foreign_keys enforcement is ON by default in Cloudflare D1)
 
 CREATE TABLE IF NOT EXISTS fiscal_years (
   id TEXT PRIMARY KEY,
@@ -194,7 +186,7 @@ CREATE INDEX IF NOT EXISTS idx_lines_lettrage ON entry_lines(account_code, lettr
 
 
 -- =====================================================================
--- 3) BALANCE TRIGGERS — block unbalanced posts, freeze posted entries
+-- 3) BALANCE TRIGGERS
 -- =====================================================================
 
 -- Balance enforcement at the database level.
@@ -241,7 +233,7 @@ END;
 
 
 -- =====================================================================
--- 4) BANK RECONCILIATION — bank accounts + statement lines
+-- 4) BANK RECONCILIATION
 -- =====================================================================
 
 -- Kessef tenant: bank reconciliation (rapprochement bancaire).
@@ -280,8 +272,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_bank_external ON bank_statement_lines(bank_
 
 
 -- =====================================================================
--- 5) SEED — CGNC chart of accounts (packages/ma-cgnc), journals, FY2026,
---    sample bank account. INSERT OR IGNORE = safe to re-run.
+-- 5) SEED - CGNC accounts, journals, FY2026, sample bank account
 -- =====================================================================
 
 INSERT OR IGNORE INTO accounts (code,label_fr,label_ar,cgnc_class,normal_side,allow_direct_posting,is_reconcilable,vat_rate_bp) VALUES ('1111','Capital social','رأس المال الاجتماعي',1,'credit',1,0,NULL);
@@ -408,17 +399,3 @@ INSERT OR IGNORE INTO journals (id,code,label,type,default_account_code,next_pie
 INSERT OR IGNORE INTO journals (id,code,label,type,default_account_code,next_piece_seq,is_active) VALUES ('jrn_an','AN','À-Nouveaux','opening',NULL,1,1);
 INSERT OR IGNORE INTO fiscal_years (id,code,start_date,end_date,status,closed_at) VALUES ('fy_2026','2026','2026-01-01','2026-12-31','open',NULL);
 INSERT OR IGNORE INTO bank_accounts (id,code,label,bank_name,account_number_masked,gl_account_code,currency,is_active,created_at) VALUES ('bank_atlas_001','BQ-ATLAS-001','Banque Atlas — compte principal','Banque Populaire / CIH (à adapter)',NULL,'5141','MAD',1,CAST(strftime('%s','2026-12-21') AS INTEGER)*1000);
-
-
--- =====================================================================
--- 6) VERIFICATION QUERIES (uncomment & run in the D1 console to check)
--- =====================================================================
--- SELECT 'accounts', COUNT(*) FROM accounts
--- UNION ALL SELECT 'journals', COUNT(*) FROM journals
--- UNION ALL SELECT 'fiscal_years', COUNT(*) FROM fiscal_years
--- UNION ALL SELECT 'bank_accounts', COUNT(*) FROM bank_accounts
--- UNION ALL SELECT 'users(control)', COUNT(*) FROM users;
---
--- SELECT code, label_fr, cgnc_class FROM accounts WHERE code IN ('3421','4411','4455','5141','7124') ORDER BY code;
---
--- SELECT name FROM sqlite_master WHERE type='trigger' ORDER BY name;

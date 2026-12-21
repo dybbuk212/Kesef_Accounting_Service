@@ -1,5 +1,5 @@
 -- Kessef control plane (kessef-control D1): users, orgs, sessions, EDI jobs.
-PRAGMA foreign_keys = ON;
+-- (foreign_keys enforcement is ON by default in Cloudflare D1)
 
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,

@@ -49,6 +49,84 @@ pnpm exec wrangler d1 execute kessef --remote --command="SELECT COUNT(*) AS acco
 > (table names don't collide). To split per-company later, follow §5 — each
 > tenant gets its own D1 with only the tenant section of the script.
 
+## 0ter. Cloudflare Dashboard setup (the "Set up your application" screens)
+
+Cloudflare Git integration creates **two separate projects** from this one repo:
+
+### A) API — a *Worker* project (your screenshot)
+
+| Field | Value |
+|---|---|
+| Project name | `kessef-api` ← rename (not `kessef-web`; must match `name` in `apps/api/wrangler.toml`) |
+| **Root directory** (Advanced settings) | `apps/api` ← **critical**: without it, `wrangler deploy` runs at the repo root, finds no `wrangler.toml`, and fails |
+| Build command | *(leave empty — Wrangler bundles the TypeScript itself)* |
+| Deploy command | `npx wrangler deploy` |
+| Preview command | `npx wrangler deploy` (or leave the default; preview builds are off-screen in most setups) |
+| Enable Preview builds | **OFF for now** — preview Workers would share the production D1/R2 bindings |
+
+**Env vars (Advanced settings → Variables):**
+
+| Name | Value | Type |
+|---|---|---|
+| `NODE_VERSION` | `22` | build/runtime variable |
+| `ALLOWED_ORIGINS` | `https://kessef-web.pages.dev,https://kessef.ma,http://localhost:5173` | runtime variable (replace with your real Pages domain after §B) |
+
+No `CLOUDFLARE_API_TOKEN` is needed here — the Git integration authenticates
+itself. Tokens/secrets are only for **GitHub Actions** (`deploy.yml`):
+Repo → Settings → Secrets and variables → Actions → `CLOUDFLARE_API_TOKEN`
+(your **rotated** token) + `CLOUDFLARE_ACCOUNT_ID`.
+
+**Before clicking Deploy:** the KV namespace and Queues must exist and the KV
+id must be pasted into `wrangler.toml` (dashboard will fail validation on the
+`REPLACE_WITH_*` placeholder):
+```bash
+cd apps/api
+pnpm exec wrangler kv namespace create TENANT_CACHE   # paste ID into wrangler.toml
+pnpm exec wrangler queues create kessef-edi-jobs
+pnpm exec wrangler queues create kessef-import-jobs
+pnpm exec wrangler queues create kessef-edi-jobs-dlq
+pnpm exec wrangler queues create kessef-import-jobs-dlq
+```
+
+### B) Web — a *Pages* project (separate!)
+
+Workers & Pages → **Create → Pages → Import repository** (not "Workers"):
+
+| Field | Value |
+|---|---|
+| Project name | `kessef-web` |
+| Production branch | `main` |
+| Root directory | *(empty = repo root)* ← do **not** set `apps/web`: workspace packages live outside it |
+| Build command | `pnpm install --frozen-lockfile && pnpm --filter @kessef/web build` |
+| Build output directory | `apps/web/dist` |
+
+**Env vars (Pages → Settings → Environment variables):**
+
+| Name | Value |
+|---|---|
+| `NODE_VERSION` | `22` |
+| `VITE_API_URL` | `https://kessef-api.<your-subdomain>.workers.dev` — copy the exact Worker URL after §A deploys, save, redeploy Pages |
+
+### C) D1 Console: fixing "No SQL statements detected"
+
+Pasting the whole 424-line file at once (and its old `PRAGMA` lines) makes the
+Console parser bail out. Fixed in this repo — `PRAGMA` removed from all SQL.
+Use **either**:
+
+- **Recommended (one command, handles the whole file):**
+  ```bash
+  cd apps/api
+  pnpm exec wrangler d1 execute kessef --remote --file=../../sql/kessef-full-setup.sql
+  ```
+- **Console:** open `sql/console/` and paste **one file at a time**, Execute, then the next:
+  `01-control.sql` → `02-tenant-ledger.sql` → `03-triggers.sql` → `04-bank.sql` → `05-seed.sql` → `06-verify.sql`
+  (06 should show `accounts = 116`, `journals = 6`.)
+  If `03-triggers.sql` is still split incorrectly by the Console, run each
+  `CREATE TRIGGER … END;` block separately — same content.
+
+Deploy order: **KV+Queues → SQL (§C) → Worker (§A) → Pages (§B) → set
+`ALLOWED_ORIGINS` + `VITE_API_URL` → smoke test both URLs.**
+
 ## 1. Install, test, build (local sanity)
 
 ```bash

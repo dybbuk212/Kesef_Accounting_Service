@@ -1,5 +1,5 @@
 -- Kessef tenant ledger (one D1 per company). Money = INTEGER centimes.
-PRAGMA foreign_keys = ON;
+-- (foreign_keys enforcement is ON by default in Cloudflare D1)
 
 CREATE TABLE IF NOT EXISTS fiscal_years (
   id TEXT PRIMARY KEY,
