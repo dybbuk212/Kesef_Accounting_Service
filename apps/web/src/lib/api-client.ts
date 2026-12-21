@@ -1,11 +1,8 @@
 /**
  * Typed API client.
- * In production this uses Hono's RPC client: hc<AppType>(...) imported from
- * apps/api (which exports `type AppType = typeof app`). The end-to-end type
- * safety is preserved there; this local fallback keeps apps/web buildable
- * without a cross-app source import in the demo/preview environment.
- * Requests go through the Vite dev proxy (/api -> http://127.0.0.1:8787),
- * never directly to another service from the browser.
+ * Requests go through the Vite dev proxy (/api -> http://127.0.0.1:8787) in dev
+ * and through VITE_API_URL (https://api.nexoria.my) in production.
+ * Cookie sessions + X-Kessef-Org-Id header are sent on every request.
  */
 const API_BASE_URL = import.meta.env.VITE_API_URL?.replace(/\/+$/, "") || "";
 
@@ -15,7 +12,9 @@ export function getActiveOrgId(): string | null { return activeOrgId; }
 
 export async function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers);
-  headers.set("Content-Type", "application/json");
+  if (!headers.has("Content-Type") && init.body !== undefined) {
+    headers.set("Content-Type", "application/json");
+  }
   if (activeOrgId) headers.set("X-Kessef-Org-Id", activeOrgId);
   return fetch(`${API_BASE_URL}${path}`, { ...init, headers, credentials: "include" });
 }
@@ -41,26 +40,76 @@ export async function readApiError(res: Response): Promise<LedgerApiError> {
   }
 }
 
-/** Example of the production hc() call shape (see apps/api/src/index.ts AppType):
- *  const res = await api.api.ledger.entries.$post({ json: { fiscalYearId, journalId, entryDate, postImmediately: true, lines } })
- */
+/** Open or download an authenticated API response (HTML/XML/CSV) using fetch + Blob URL. */
+export async function openAuthenticatedDocument(path: string, filename?: string): Promise<void> {
+  const res = await apiFetch(path, { method: "GET" });
+  if (!res.ok) {
+    const err = await readApiError(res);
+    throw new Error(err.message || `HTTP ${res.status}`);
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  if (filename) {
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  } else {
+    window.open(url, "_blank", "noopener,noreferrer");
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  }
+}
+
 export const ledgerApi = {
   createEntry: (payload: unknown) =>
     apiFetch("/api/ledger/entries", { method: "POST", body: JSON.stringify(payload) }),
   listEntries: (qs = "") => apiFetch(`/api/ledger/entries${qs}`),
   balance: (qs = "") => apiFetch(`/api/ledger/reports/balance${qs}`),
-  bilan: (qs = "") => apiFetch(`/api/ledger/reports/bilan${qs}`),
-  liasse: (qs = "") => apiFetch(`/api/ledger/reports/liasse${qs}`),
-  liasse20: (qs = "") => apiFetch(`/api/ledger/reports/liasse20${qs}`),
+  bilan: (qs = "") => apiFetch(`/api/liasse/bilan${qs}`),
+  liasse: (qs = "") => apiFetch(`/api/liasse/liasse${qs}`),
+  liasse20: (qs = "") => apiFetch(`/api/liasse/liasse20${qs}`),
+  liasseTabs: (qs = "") => apiFetch(`/api/liasse/tabs${qs}`),
+  liasseTab: (n: number, qs = "") => apiFetch(`/api/liasse/tab/${n}${qs}`),
+  recalculerLiasse: (qs = "") => apiFetch(`/api/liasse/recalculer${qs}`, { method: "POST" }),
   calculateAmortissements: (payload: unknown) =>
     apiFetch("/api/ledger/reports/amortissements/calculate", { method: "POST", body: JSON.stringify(payload) }),
   accounts: () => apiFetch("/api/ledger/accounts"),
   journals: () => apiFetch("/api/ledger/journals"),
+  exercices: () => apiFetch("/api/exercices"),
+  validationReport: (exerciceId: string) =>
+    apiFetch(`/api/exercices/${encodeURIComponent(exerciceId)}/validation-report`),
+  closeExercice: (exerciceId: string) =>
+    apiFetch(`/api/exercices/${encodeURIComponent(exerciceId)}/close`, { method: "POST" }),
+  listInvoices: (status?: string) =>
+    apiFetch(`/api/invoices${status ? `?status=${encodeURIComponent(status)}` : ""}`),
+  getInvoice: (id: number) => apiFetch(`/api/invoices/${id}`),
+  createInvoice: (payload: unknown) =>
+    apiFetch("/api/invoices", { method: "POST", body: JSON.stringify(payload) }),
+  emitInvoice: (id: number) =>
+    apiFetch(`/api/invoices/${id}/emit`, { method: "POST" }),
+  deleteInvoice: (id: number) =>
+    apiFetch(`/api/invoices/${id}`, { method: "DELETE" }),
+  listVatRates: () => apiFetch("/api/invoices/vat-rates"),
+  listCustomers: () => apiFetch("/api/invoices/customers"),
+  createCustomer: (payload: unknown) =>
+    apiFetch("/api/invoices/customers", { method: "POST", body: JSON.stringify(payload) }),
   bankAccounts: () => apiFetch("/api/ledger/bank/accounts"),
+  createBankAccount: (payload: unknown) =>
+    apiFetch("/api/ledger/bank/accounts", { method: "POST", body: JSON.stringify(payload) }),
   bankSuggestions: (bankAccountId: string) =>
     apiFetch(`/api/ledger/bank/reconciliation/suggestions?bankAccountId=${encodeURIComponent(bankAccountId)}`),
   bankAutoMatch: (bankAccountId: string) =>
     apiFetch("/api/ledger/bank/reconciliation/auto-match", { method: "POST", body: JSON.stringify({ bankAccountId }) }),
+  treasuryAccounts: () => apiFetch("/api/treasury/accounts"),
+  treasuryTransactions: (bankAccountId?: string, limit = 100) =>
+    apiFetch(
+      `/api/treasury/transactions?limit=${limit}${bankAccountId ? `&bankAccountId=${encodeURIComponent(bankAccountId)}` : ""}`,
+    ),
+  treasuryReconciliation: (bankAccountId?: string) =>
+    apiFetch(
+      `/api/treasury/reconciliation${bankAccountId ? `?bankAccountId=${encodeURIComponent(bankAccountId)}` : ""}`,
+    ),
   createImportJob: (payload: { fiscalYear: number; defaultJournalCode?: string; filename?: string; csvText: string }) =>
     apiFetch("/api/ledger/imports", { method: "POST", body: JSON.stringify(payload) }),
   importJobs: () => apiFetch("/api/ledger/imports"),

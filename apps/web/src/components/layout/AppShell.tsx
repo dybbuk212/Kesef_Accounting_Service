@@ -1,30 +1,46 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import {
-  Banknote, Bell, BookCopy, BookOpen, FileUp, Landmark, LayoutGrid, ListTree,
-  LogOut, Moon, Plus, Scale, Search, Settings, Sun,
+  Banknote, Bell, BookCopy, BookOpen, FileSpreadsheet, Files, FileUp, Landmark, LayoutGrid, ListTree,
+  LogOut, Moon, Receipt, Scale, Search, Settings, Sun, Wallet,
 } from "lucide-react";
 import { DEMO_ORG } from "../../lib/demo-data";
 import { useTheme } from "../../lib/theme";
 
-export type PageKey = "dashboard" | "journal" | "banque" | "balance" | "grand-livre" | "comptes" | "edi" | "paie";
+export type PageKey =
+  | "dashboard"
+  | "journal"
+  | "factures"
+  | "tresorerie"
+  | "banque"
+  | "balance"
+  | "bilan"
+  | "liasse"
+  | "grand-livre"
+  | "comptes"
+  | "edi"
+  | "paie";
 
 const NAV: Array<{ key: PageKey; label: string; icon: typeof LayoutGrid }> = [
-  { key: "dashboard", label: "Tableau de bord", icon: LayoutGrid },
+  { key: "dashboard", label: "Accueil", icon: LayoutGrid },
   { key: "journal", label: "Journal", icon: BookOpen },
+  { key: "factures", label: "Factures", icon: Receipt },
+  { key: "tresorerie", label: "Trésorerie", icon: Wallet },
   { key: "banque", label: "Banque", icon: Landmark },
   { key: "balance", label: "Balance", icon: Scale },
+  { key: "bilan", label: "Bilan", icon: FileSpreadsheet },
+  { key: "liasse", label: "Liasse 20", icon: Files },
   { key: "grand-livre", label: "Grand Livre", icon: BookCopy },
-  { key: "comptes", label: "Plan comptable", icon: ListTree },
-  { key: "edi", label: "Exports EDI", icon: FileUp },
+  { key: "comptes", label: "Plan", icon: ListTree },
+  { key: "edi", label: "EDI", icon: FileUp },
   { key: "paie", label: "Paie", icon: Banknote },
 ];
 
 /** Lime dome swooping OVER the active nav item (reference design). */
 function NavSwoosh({ activeIndex, total }: { activeIndex: number; total: number }) {
   const center = ((activeIndex + 0.5) / total) * 100;
-  const start = Math.max(center - 11, 0.5);
-  const end = Math.min(center + 11, 99.5);
+  const start = Math.max(center - 6.5, 0.5);
+  const end = Math.min(center + 6.5, 99.5);
   return (
     <svg className="pointer-events-none absolute -top-[14px] left-0 h-[20px] w-full overflow-visible" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">
       <path
@@ -105,13 +121,13 @@ export function AppShell({ page, onNavigate, onSignOut, children }: Props) {
                 <button
                   key={item.key}
                   onClick={() => go(item.key)}
-                  className={`relative flex shrink-0 flex-col items-center gap-1 rounded-full px-3.5 py-1.5 transition sm:px-4 ${
+                  className={`relative flex shrink-0 flex-col items-center gap-1 rounded-full px-2.5 py-1.5 transition sm:px-3 ${
                     active ? "text-slate-900" : "text-slate-500 hover:text-slate-900"
                   }`}
                   aria-current={active ? "page" : undefined}
                 >
-                  <Icon className={`h-5 w-5 ${active ? "fill-[#84cc16] text-[#65a30d]" : ""}`} strokeWidth={active ? 2.3 : 1.9} />
-                  <span className={`whitespace-nowrap text-[11px] leading-none ${active ? "font-bold" : "font-medium"}`}>{item.label}</span>
+                  <Icon className={`h-4 w-4 ${active ? "fill-[#84cc16] text-[#65a30d]" : ""}`} strokeWidth={active ? 2.3 : 1.9} />
+                  <span className={`whitespace-nowrap text-[10.5px] leading-none ${active ? "font-bold" : "font-medium"}`}>{item.label}</span>
                 </button>
               );
             })}

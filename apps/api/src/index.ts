@@ -12,6 +12,9 @@ import { authRoute } from "./routes/auth";
 import { ediRoute } from "./routes/edi";
 import { bankRoute } from "./routes/bank";
 import { importsRoute } from "./routes/imports";
+import { invoicesRoute } from "./routes/invoices";
+import { exercicesRoute } from "./routes/exercices";
+import { treasuryRoute } from "./routes/treasury";
 import { handleEdiQueue, type EdiQueueMessage } from "./queues/edi-consumer";
 import { handleImportQueue, type ImportQueueMessage } from "./queues/import-consumer";
 
@@ -22,7 +25,9 @@ base.use("*", logger());
 // referrer/permissions policy. API/JSON bodies are never cached.
 base.use("*", async (c, next) => {
   await next();
-  c.header("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; base-uri 'none'");
+  if (!c.res.headers.has("Content-Security-Policy")) {
+    c.header("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; base-uri 'none'");
+  }
   c.header("X-Frame-Options", "DENY");
   c.header("X-Content-Type-Options", "nosniff");
   c.header("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
@@ -59,16 +64,23 @@ base.route("/api/orgs", orgsRoute);
 
 // Tenant-plane routes: session + membership + tenant D1 binding
 base.use("/api/ledger/*", requireAuth, resolveTenant);
-// Alias /api/liasse/* (bilan, liasse20, closing gatekeeper) — same guards.
+// Alias /api/liasse/* (bilan, liasse20, tabs 1-20, PDF/SIMPL exports, closing gatekeeper) — same guards.
 base.use("/api/liasse/*", requireAuth, resolveTenant);
+base.use("/api/invoices/*", requireAuth, resolveTenant);
+base.use("/api/exercices/*", requireAuth, resolveTenant);
+base.use("/api/treasury/*", requireAuth, resolveTenant);
 
-const app = base
+export const app = base
   .get("/health", (c) => c.json({ ok: true, service: "kessef-api", timestamp: Date.now() }))
   .route("/api/ledger/entries", entriesRoute)
   .route("/api/ledger/accounts", accountsRoute)
   .route("/api/ledger/journals", journalsRoute)
   .route("/api/ledger/reports", reportsRoute)
   .route("/api/liasse", reportsRoute)
+  .route("/api/ledger/invoices", invoicesRoute)
+  .route("/api/invoices", invoicesRoute)
+  .route("/api/exercices", exercicesRoute)
+  .route("/api/treasury", treasuryRoute)
   .route("/api/ledger/edi", ediRoute)
   .route("/api/ledger/bank", bankRoute)
   .route("/api/ledger/imports", importsRoute);

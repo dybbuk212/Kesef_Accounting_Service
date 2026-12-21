@@ -9,12 +9,53 @@ import { ChartOfAccountsPage } from "./pages/ChartOfAccountsPage";
 import { EdiExportsPage } from "./pages/EdiExportsPage";
 import { PayrollPage } from "./pages/PayrollPage";
 import { BankReconciliationPage } from "./pages/BankReconciliationPage";
+import { BilanPage } from "./pages/BilanPage";
+import { LiassePage } from "./pages/LiassePage";
+import { InvoicesPage } from "./pages/InvoicesPage";
+import { TreasuryPage } from "./pages/TreasuryPage";
 import { DEMO_BANK_LINES, DEMO_ENTRIES, type DemoBankLine, type DemoEntry } from "./lib/demo-data";
 import { formatLettrageCode, formatPieceNumber, parsePieceNumber } from "@kessef/ledger-engine";
 import {
   apiJson, apiLogout, apiMe, apiSwitchOrg, hasRealApi, setActiveOrgId,
   type MeResponse,
 } from "./lib/api-client";
+
+const PATH_TO_PAGE: Record<string, PageKey> = {
+  "/": "dashboard",
+  "/dashboard": "dashboard",
+  "/journal": "journal",
+  "/factures": "factures",
+  "/tresorerie": "tresorerie",
+  "/banque": "banque",
+  "/balance": "balance",
+  "/bilan": "bilan",
+  "/liasse": "liasse",
+  "/grand-livre": "grand-livre",
+  "/comptes": "comptes",
+  "/edi": "edi",
+  "/paie": "paie",
+};
+
+const PAGE_TO_PATH: Record<PageKey, string> = {
+  dashboard: "/",
+  journal: "/journal",
+  factures: "/factures",
+  tresorerie: "/tresorerie",
+  banque: "/banque",
+  balance: "/balance",
+  bilan: "/bilan",
+  liasse: "/liasse",
+  "grand-livre": "/grand-livre",
+  comptes: "/comptes",
+  edi: "/edi",
+  paie: "/paie",
+};
+
+function readInitialPage(): PageKey {
+  if (typeof window === "undefined") return "dashboard";
+  const cleaned = window.location.pathname.replace(/\/+$/, "") || "/";
+  return PATH_TO_PAGE[cleaned] ?? "dashboard";
+}
 
 /**
  * Kessef web.
@@ -45,8 +86,25 @@ export default function App() {
   const [user, setUser] = useState<string | null>(null);
   const [booting, setBooting] = useState(hasRealApi);
   const [syncError, setSyncError] = useState<string | null>(null);
-  const [page, setPage] = useState<PageKey>("dashboard");
+  const [page, setPageState] = useState<PageKey>(readInitialPage);
   const [entries, setEntries] = useState<DemoEntry[]>(hasRealApi ? [] : DEMO_ENTRIES);
+
+  const setPage = useCallback((next: PageKey) => {
+    setPageState(next);
+    if (typeof window !== "undefined") {
+      const targetPath = PAGE_TO_PATH[next] ?? "/";
+      if (window.location.pathname !== targetPath) {
+        window.history.pushState({}, "", targetPath);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onPop = () => setPageState(readInitialPage());
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
   const [bankLines, setBankLines] = useState<DemoBankLine[]>(DEMO_BANK_LINES);
   const lettrageSeqRef = useRef(1);
   const journalsRef = useRef<ApiJournal[]>([]);
@@ -253,12 +311,24 @@ export default function App() {
       )}
       {page === "dashboard" && <DashboardPage entries={entries} onNavigate={setPage} />}
       {page === "journal" && <JournalEntryPage entries={entries} onPosted={addEntry} onReverse={reverseEntry} />}
+      {page === "factures" && (
+        <InvoicesPage
+          entries={entries}
+          onPostedDemoEntry={(entry) => setEntries((prev) => [...prev, entry])}
+          onRefreshLedger={hydrate}
+        />
+      )}
+      {page === "tresorerie" && (
+        <TreasuryPage entries={entries} bankLines={bankLines} onNavigate={setPage} />
+      )}
       {page === "banque" && (
         <BankReconciliationPage entries={entries} bankLines={bankLines}
           onConfirmMatch={confirmBankMatch} onUnmatch={unmatchBankLine} onAddBankLines={addBankLines}
           existingEntries={entries} onImportEntries={importEntries} onNavigate={setPage} />
       )}
       {page === "balance" && <BalancePage entries={entries} />}
+      {page === "bilan" && <BilanPage entries={entries} />}
+      {page === "liasse" && <LiassePage entries={entries} />}
       {page === "grand-livre" && <GrandLivrePage entries={entries} />}
       {page === "comptes" && <ChartOfAccountsPage />}
       {page === "edi" && <EdiExportsPage entries={entries} />}

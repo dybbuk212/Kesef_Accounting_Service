@@ -158,3 +158,150 @@ export const DEMO_BANK_LINES: DemoBankLine[] = [
   { id: "bl4", valueDate: "2026-12-20", label: "Frais bancaires & commissions", amountCentimes: -15000 },
   { id: "bl5", valueDate: "2026-12-21", label: "Intérêts créditeurs", amountCentimes: 3200 },
 ];
+
+export const DEMO_VAT_RATES = [
+  { id: 1, code: "TVA_20", rate_bp: 2000, label_fr: "TVA taux normal 20 %", cgi_article: "Art. 99-A", category_code: "S" as const, cgnc_collected_account: "4455" },
+  { id: 2, code: "TVA_10_DED", rate_bp: 1000, label_fr: "TVA taux réduit 10 % (avec déduction)", cgi_article: "Art. 99-B-1°", category_code: "S" as const, cgnc_collected_account: "4455" },
+  { id: 4, code: "EXO_EXPORT", rate_bp: 0, label_fr: "Exportation / exonéré (Art. 92)", cgi_article: "Art. 92", category_code: "Z" as const, cgnc_collected_account: null },
+  { id: 5, code: "EXO_SANS_DED", rate_bp: 0, label_fr: "Exonéré sans déduction (Art. 91)", cgi_article: "Art. 91", category_code: "E" as const, cgnc_collected_account: null },
+];
+
+export const DEMO_CUSTOMERS = [
+  { id: "cust_1", code: "CL-001", name: "Al Manar Distribution", ice: "002345678901234", city: "Casablanca", email: "compta@almanar.example" },
+  { id: "cust_2", code: "CL-002", name: "Nord Logistique SARL", ice: "003456789012345", city: "Tanger", email: "factures@nordlog.example" },
+];
+
+export type DemoInvoiceItem = {
+  id: number;
+  invoiceId: number;
+  lineNumber: number;
+  itemCode: string | null;
+  itemNameFr: string;
+  quantityMilli: number;
+  unitPriceHtCentimes: number;
+  lineTotalHtCentimes: number;
+  vatRateId: number;
+  vatCode: string;
+  vatRateBp: number;
+  vatCategoryCode: "S" | "Z" | "E" | "O" | "K" | "G" | "L" | "M";
+  vatAmountCentimes: number;
+  lineTotalTtcCentimes: number;
+  cgncRevenueAccount: string;
+  cgncCollectedAccount: string | null;
+  taxExemptionReasonFr: string | null;
+};
+
+export type DemoInvoice = {
+  id: number;
+  orgId: string;
+  invoiceNumber: string;
+  invoiceType: string;
+  status: "DRAFT" | "ISSUED" | "SENT" | "PARTIALLY_PAID" | "PAID" | "CANCELLED";
+  issueDate: string;
+  issueSeq: number | null;
+  dueDate: string | null;
+  sellerName: string;
+  sellerIce: string;
+  sellerAddress: string;
+  buyerName: string | null;
+  buyerIce: string | null;
+  currency: string;
+  totalHtCentimes: number;
+  totalTvaCentimes: number;
+  totalTtcCentimes: number;
+  stampDutyCentimes: number;
+  grandTotalCentimes: number;
+  paymentMethod: "VIREMENT" | "CHEQUE" | "LCN" | "ESPECES" | "CARTE_CMI" | "PRELEVEMENT" | null;
+  einvUuid: string | null;
+  einvFormat: string;
+  einvHashSha256: string | null;
+  einvPreviousHash: string | null;
+  einvDgiStatus: string;
+  notesFr: string | null;
+  createdAt: string;
+  updatedAt: string;
+  items?: DemoInvoiceItem[];
+};
+
+export const DEMO_INVOICES: DemoInvoice[] = [
+  {
+    id: 1,
+    orgId: "demo",
+    invoiceNumber: "FAC-2026-0001",
+    invoiceType: "380",
+    status: "ISSUED",
+    issueDate: "2026-12-02",
+    issueSeq: 1,
+    dueDate: "2027-01-01",
+    sellerName: DEMO_ORG.legalName,
+    sellerIce: DEMO_ORG.ice,
+    sellerAddress: DEMO_ORG.city,
+    buyerName: "Al Manar Distribution",
+    buyerIce: "002345678901234",
+    currency: "MAD",
+    totalHtCentimes: 100000,
+    totalTvaCentimes: 20000,
+    totalTtcCentimes: 120000,
+    stampDutyCentimes: 0,
+    grandTotalCentimes: 120000,
+    paymentMethod: "VIREMENT",
+    einvUuid: "00000000-0000-4000-8000-000000000101",
+    einvFormat: "UBL_2.1",
+    einvHashSha256: "7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069",
+    einvPreviousHash: "GENESIS",
+    einvDgiStatus: "SUBMITTED",
+    notesFr: "Prestation conseil décembre 2026",
+    createdAt: "2026-12-02T09:00:00Z",
+    updatedAt: "2026-12-02T09:05:00Z",
+    items: [
+      {
+        id: 1, invoiceId: 1, lineNumber: 1, itemCode: "SRV-01",
+        itemNameFr: "Mission conseil & pilotage", quantityMilli: 1000,
+        unitPriceHtCentimes: 100000, lineTotalHtCentimes: 100000,
+        vatRateId: 1, vatCode: "TVA_20", vatRateBp: 2000, vatCategoryCode: "S",
+        vatAmountCentimes: 20000, lineTotalTtcCentimes: 120000,
+        cgncRevenueAccount: "7124", cgncCollectedAccount: "4455", taxExemptionReasonFr: null,
+      },
+    ],
+  },
+  {
+    id: 2,
+    orgId: "demo",
+    invoiceNumber: "FAC-2026-0002",
+    invoiceType: "380",
+    status: "DRAFT",
+    issueDate: "2026-12-21",
+    issueSeq: null,
+    dueDate: "2027-01-20",
+    sellerName: DEMO_ORG.legalName,
+    sellerIce: DEMO_ORG.ice,
+    sellerAddress: DEMO_ORG.city,
+    buyerName: "Nord Logistique SARL",
+    buyerIce: "003456789012345",
+    currency: "MAD",
+    totalHtCentimes: 450000,
+    totalTvaCentimes: 90000,
+    totalTtcCentimes: 540000,
+    stampDutyCentimes: 0,
+    grandTotalCentimes: 540000,
+    paymentMethod: "VIREMENT",
+    einvUuid: null,
+    einvFormat: "UBL_2.1",
+    einvHashSha256: null,
+    einvPreviousHash: null,
+    einvDgiStatus: "PENDING",
+    notesFr: "Audit financier trimestriel (brouillon à émettre)",
+    createdAt: "2026-12-21T08:00:00Z",
+    updatedAt: "2026-12-21T08:00:00Z",
+    items: [
+      {
+        id: 2, invoiceId: 2, lineNumber: 1, itemCode: "AUD-Q4",
+        itemNameFr: "Audit financier Q4 2026", quantityMilli: 1000,
+        unitPriceHtCentimes: 450000, lineTotalHtCentimes: 450000,
+        vatRateId: 1, vatCode: "TVA_20", vatRateBp: 2000, vatCategoryCode: "S",
+        vatAmountCentimes: 90000, lineTotalTtcCentimes: 540000,
+        cgncRevenueAccount: "7124", cgncCollectedAccount: "4455", taxExemptionReasonFr: null,
+      },
+    ],
+  },
+];
