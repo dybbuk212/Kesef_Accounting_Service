@@ -6,3 +6,4 @@ export * from "./bilan";
 export * from "./amortissement";
 export * from "./liasse";
 export * from "./liasse20";
+export * from "./classify";

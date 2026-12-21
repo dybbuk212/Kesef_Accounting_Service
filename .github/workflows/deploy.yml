@@ -12,15 +12,22 @@ jobs:
       # No `version:` here either — read pnpm version from packageManager
       # (see ci.yml; duplicate version spec fails the job in ~5s).
       - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm turbo test
       # Single-database quickstart: the one D1 is named "kessef" (not
       # "kessef-control"). The full setup SQL is idempotent, so re-running
       # it on every deploy is safe (tables IF NOT EXISTS, INSERT OR IGNORE).
+      - name: Check Cloudflare auth
+        run: pnpm exec wrangler whoami || echo "::warning title=Cloudflare auth::wrangler whoami failed — check the CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID repository secrets (token may be expired or revoked)."
+        env: { CLOUDFLARE_API_TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}", CLOUDFLARE_ACCOUNT_ID: "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}" }
+      # Non-blocking: the schema is already applied (idempotent re-apply).
+      # A token-permission failure here must not block the Worker/Pages deploy
+      # (Cloudflare Workers Builds also deploys on push). Fix the token's D1
+      # permissions if this warning appears.
       - name: Apply D1 setup (idempotent)
-        run: pnpm exec wrangler d1 execute kessef --remote --file=../../sql/kessef-full-setup.sql
+        run: pnpm exec wrangler d1 execute kessef --remote --file=../../sql/kessef-full-setup.sql || echo "::warning title=D1 setup skipped::Idempotent D1 setup failed (likely API token permissions) — continuing deploy. Grant the token D1 Edit permission to silence this." 
         working-directory: apps/api
         env: { CLOUDFLARE_API_TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}", CLOUDFLARE_ACCOUNT_ID: "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}" }
       - name: Deploy API (Worker + queues)

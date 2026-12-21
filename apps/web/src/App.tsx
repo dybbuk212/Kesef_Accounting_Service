@@ -7,6 +7,7 @@ import { BalancePage } from "./pages/BalancePage";
 import { GrandLivrePage } from "./pages/GrandLivrePage";
 import { ChartOfAccountsPage } from "./pages/ChartOfAccountsPage";
 import { EdiExportsPage } from "./pages/EdiExportsPage";
+import { PayrollPage } from "./pages/PayrollPage";
 import { BankReconciliationPage } from "./pages/BankReconciliationPage";
 import { BulkImportPage } from "./pages/BulkImportPage";
 import { DEMO_BANK_LINES, DEMO_ENTRIES, type DemoBankLine, type DemoEntry } from "./lib/demo-data";
@@ -110,6 +111,7 @@ export default function App() {
       {page === "grand-livre" && <GrandLivrePage entries={entries} />}
       {page === "comptes" && <ChartOfAccountsPage />}
       {page === "edi" && <EdiExportsPage entries={entries} />}
+      {page === "paie" && <PayrollPage onPosted={addEntry} onNavigate={setPage} />}
     </AppShell>
   );
 }

@@ -310,7 +310,7 @@ export function BalancePage({ entries }: { entries: DemoEntry[] }) {
           Présentation officielle : Actif en <strong>Brut / Amortissements &amp; provisions / Net</strong> par nature
           (I immobilisé + II circulant + III trésorerie), Passif par masses. Calculé depuis la balance ci-dessus.
         </p>
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="no-print mt-3 flex flex-wrap gap-2">
           <button onClick={() => void downloadLiasseExcel(liasse20)} className="rounded-full bg-[#141414] px-4 py-2 text-sm font-semibold text-white hover:bg-black">
             ⬇ Extraction liasse Excel — 20 tableaux (.xlsx)
           </button>

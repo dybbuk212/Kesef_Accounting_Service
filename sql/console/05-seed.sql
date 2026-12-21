@@ -56,6 +56,7 @@ INSERT OR IGNORE INTO accounts (code,label_fr,label_ar,cgnc_class,normal_side,al
 INSERT OR IGNORE INTO accounts (code,label_fr,label_ar,cgnc_class,normal_side,allow_direct_posting,is_reconcilable,vat_rate_bp) VALUES ('4421','Clients - avances et acomptes reçus sur commandes en cours',NULL,4,'credit',1,1,NULL);
 INSERT OR IGNORE INTO accounts (code,label_fr,label_ar,cgnc_class,normal_side,allow_direct_posting,is_reconcilable,vat_rate_bp) VALUES ('4432','Rémunérations dues au personnel',NULL,4,'credit',1,1,NULL);
 INSERT OR IGNORE INTO accounts (code,label_fr,label_ar,cgnc_class,normal_side,allow_direct_posting,is_reconcilable,vat_rate_bp) VALUES ('4441','Caisse Nationale de la Sécurité Sociale (CNSS)',NULL,4,'credit',1,0,NULL);
+INSERT OR IGNORE INTO accounts (code,label_fr,label_ar,cgnc_class,normal_side,allow_direct_posting,is_reconcilable,vat_rate_bp) VALUES ('4211','Personnel — rémunérations dues',NULL,4,'credit',1,1,NULL);
 INSERT OR IGNORE INTO accounts (code,label_fr,label_ar,cgnc_class,normal_side,allow_direct_posting,is_reconcilable,vat_rate_bp) VALUES ('4443','Caisses de retraite',NULL,4,'credit',1,0,NULL);
 INSERT OR IGNORE INTO accounts (code,label_fr,label_ar,cgnc_class,normal_side,allow_direct_posting,is_reconcilable,vat_rate_bp) VALUES ('4445','Mutuelles (AMO)',NULL,4,'credit',1,0,NULL);
 INSERT OR IGNORE INTO accounts (code,label_fr,label_ar,cgnc_class,normal_side,allow_direct_posting,is_reconcilable,vat_rate_bp) VALUES ('44525','État - IR (retenue à la source)',NULL,4,'credit',1,0,NULL);

@@ -14,6 +14,7 @@
     "@kessef/ledger-engine": "file:../../packages/ledger-engine",
     "@kessef/ma-cgnc": "file:../../packages/ma-cgnc",
     "@kessef/ma-edi": "file:../../packages/ma-edi",
+    "@kessef/ma-payroll": "workspace:^",
     "exceljs": "^4.4.0",
     "lucide-react": "^1.94.0",
     "react": "^19.0.0",

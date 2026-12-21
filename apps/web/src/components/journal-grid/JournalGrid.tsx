@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { classifyInvoice } from "@kessef/ma-cgnc";
 import {
   completeJjmmDate,
   formatCentimesToMad,
@@ -223,6 +224,17 @@ export function JournalGrid({ accounts, journals, fiscalYear, existingEntries, o
                     onKeyDown={(e) => onLabelKeyDown(e, idx)}
                     placeholder={idx > 0 ? "Espace = répéter le libellé précédent" : "Libellé de l'écriture"}
                     className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                  {(() => {
+                    const s = classifyInvoice({ label: row.label, journalCode });
+                    return s && row.label.trim().length >= 4 && row.accountCode !== s.mainAccountCode ? (
+                      <button type="button" title={s.reason}
+                        onClick={() => updateLine(row.id, { accountCode: s.mainAccountCode })}
+                        className="no-print mt-1.5 rounded-full bg-lime-soft px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:brightness-95">
+                        Compte suggéré : {s.mainAccountCode} — {s.mainAccountLabel}
+                        {s.tiersAccountCode ? ` · tiers ${s.tiersAccountCode}` : ""}{s.vatAccountCode ? ` · TVA ${s.vatAccountCode}` : ""}
+                      </button>
+                    ) : null;
+                  })()}
                 </td>
                 <td className="py-1.5 pr-2 align-top">
                   <input value={row.debitInput} inputMode="decimal"

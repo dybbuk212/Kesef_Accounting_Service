@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { formatCentimesToMad } from "@kessef/ledger-engine";
 import { allPostedLines, accountBalances, ACCOUNTS, type DemoEntry } from "../lib/demo-data";
+import { Printer } from "lucide-react";
+import { DEMO_ORG } from "../lib/demo-data";
 import { PageHeader } from "../components/layout/AppShell";
 
 export function GrandLivrePage({ entries }: { entries: DemoEntry[] }) {
@@ -27,16 +29,23 @@ export function GrandLivrePage({ entries }: { entries: DemoEntry[] }) {
       <PageHeader
         title="Grand Livre"
         subtitle="Mouvements d'un compte avec solde cumulé. En production : GET /api/ledger/reports/grand-livre?accountCode=3421."
-        right={
+        right={<>
+          <button onClick={() => window.print()} className="flex items-center gap-1.5 rounded-full bg-navy px-4 py-2.5 text-sm font-bold text-white shadow transition hover:brightness-150">
+            <Printer className="h-4 w-4" /> Exporter PDF
+          </button>
           <select value={accountCode} onChange={(e) => setAccountCode(e.target.value)}
             className="rounded-full border border-slate-300 bg-white px-4 py-2 font-mono text-sm shadow-sm">
             {balances.map((b) => (
               <option key={b.code} value={b.code}>{b.code} — {ACCOUNTS.find((a) => a.code === b.code)?.labelFr}</option>
             ))}
           </select>
-        }
+        </>}
       />
       <div className="card p-5">
+        <div className="mb-3 hidden print:block">
+          <p className="text-base font-bold">{DEMO_ORG.legalName} — Grand Livre</p>
+          <p className="text-xs text-slate-500">Compte {accountCode} · Extrait généré le {new Date().toLocaleDateString("fr-FR")} · Montants en MAD</p>
+        </div>
         <h2 className="mb-3 font-mono text-lg font-semibold">{accountCode} <span className="font-sans text-base font-normal text-slate-500">· {label}</span></h2>
         <div className="scroll-thin overflow-x-auto">
           <table className="w-full min-w-[680px] text-left text-sm">

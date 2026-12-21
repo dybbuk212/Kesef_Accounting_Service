@@ -79,3 +79,15 @@ input:focus, select:focus, textarea:focus { outline: 2px solid #101736; outline-
 .dark input::placeholder, .dark textarea::placeholder { color: #5d6d8f; }
 .dark input:focus, .dark select:focus, .dark textarea:focus { outline-color: #c6f135; }
 .dark .scroll-thin::-webkit-scrollbar-thumb { background: #2c3a5c; }
+
+.dark .bg-\[\#eceef1\] { background-color: #1a243c; }
+
+/* ---------- Print / PDF export ---------- */
+@media print {
+  .no-print { display: none !important; }
+  html, body, .bg-dots { background: #fff !important; background-image: none !important; }
+  body { color: #111827; }
+  .card { box-shadow: none !important; border: 1px solid #e5e7eb; border-radius: 14px; }
+  main { margin-top: 0 !important; }
+  table { font-size: 11px; }
+}

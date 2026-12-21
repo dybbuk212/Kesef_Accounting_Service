@@ -12,9 +12,17 @@ export default defineConfig({
       "@kessef/ma-edi": fileURLToPath(new URL("../../packages/ma-edi/src/index.ts", import.meta.url)),
       "@kessef/ledger-engine": fileURLToPath(new URL("../../packages/ledger-engine/src/index.ts", import.meta.url)),
       "@kessef/import-engine": fileURLToPath(new URL("../../packages/import-engine/src/index.ts", import.meta.url)),
+      "@kessef/ma-payroll": fileURLToPath(new URL("../../packages/ma-payroll/src/index.ts", import.meta.url)),
     },
   },
   server: {
+    // Dependabot #30/#35 hardening (dev-server only): serve only the
+    // monorepo root, and always deny secrets dotfiles.
+    fs: {
+      strict: true,
+      allow: [fileURLToPath(new URL("../../", import.meta.url))],
+      deny: ["**/.env", "**/.env.*", "**/.dev.vars", "**/.git/**"],
+    },
     // Secure default: localhost only. The patched Vite dev server must not be
     // network-exposed by default (Dependabot #53). Preview sandboxes pass
     // `--host 0.0.0.0` explicitly on the CLI instead.

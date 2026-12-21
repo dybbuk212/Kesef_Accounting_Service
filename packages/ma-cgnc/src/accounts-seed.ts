@@ -94,6 +94,7 @@ export const CGNC_ACCOUNTS_SEED: readonly CgncAccountSeed[] = [
   c("4415", "Fournisseurs - effets à payer", 4, "credit", { isReconcilable: true }),
   c("4417", "Fournisseurs - factures non parvenues", 4, "credit"),
   c("4421", "Clients - avances et acomptes reçus sur commandes en cours", 4, "credit", { isReconcilable: true }),
+  c("4211", "Personnel — rémunérations dues", 4, "credit", { isReconcilable: true }),
   c("4432", "Rémunérations dues au personnel", 4, "credit", { isReconcilable: true }),
   c("4441", "Caisse Nationale de la Sécurité Sociale (CNSS)", 4, "credit"),
   c("4443", "Caisses de retraite", 4, "credit"),

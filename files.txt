@@ -52,6 +52,7 @@ apps/web/src/pages/EdiExportsPage.tsx
 apps/web/src/pages/GrandLivrePage.tsx
 apps/web/src/pages/JournalEntryPage.tsx
 apps/web/src/pages/LoginPage.tsx
+apps/web/src/pages/PayrollPage.tsx
 apps/web/src/vite-env.d.ts
 apps/web/tsconfig.json
 apps/web/vite.config.ts
@@ -92,6 +93,7 @@ packages/ma-cgnc/package.json
 packages/ma-cgnc/src/accounts-seed.ts
 packages/ma-cgnc/src/amortissement.ts
 packages/ma-cgnc/src/bilan.ts
+packages/ma-cgnc/src/classify.ts
 packages/ma-cgnc/src/identifiers.ts
 packages/ma-cgnc/src/index.ts
 packages/ma-cgnc/src/liasse.ts
@@ -100,6 +102,7 @@ packages/ma-cgnc/src/statements-map.ts
 packages/ma-cgnc/src/vat-rates.ts
 packages/ma-cgnc/test/bilan-amortissement.test.ts
 packages/ma-cgnc/test/cgnc.test.ts
+packages/ma-cgnc/test/classify.test.ts
 packages/ma-cgnc/test/liasse.test.ts
 packages/ma-cgnc/test/liasse20.test.ts
 packages/ma-cgnc/tsconfig.json
@@ -111,6 +114,12 @@ packages/ma-edi/src/simpl-tva.ts
 packages/ma-edi/src/xml-escape.ts
 packages/ma-edi/test/edi.test.ts
 packages/ma-edi/tsconfig.json
+packages/ma-payroll/package.json
+packages/ma-payroll/src/index.ts
+packages/ma-payroll/src/payroll.ts
+packages/ma-payroll/src/primes-catalog.ts
+packages/ma-payroll/test/payroll.test.ts
+packages/ma-payroll/tsconfig.json
 packages/ui/package.json
 packages/ui/src/Button.tsx
 packages/ui/src/Input.tsx

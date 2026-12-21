@@ -1,30 +1,37 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import {
-  Bell, BookOpen, FileSpreadsheet, Landmark, LayoutGrid, ListTree, LogOut, Moon,
-  NotebookTabs, Plus, Scale, Search, Send, Settings, Sun,
+  Banknote, Bell, BookCopy, BookOpen, FilePlus, FileUp, Landmark, LayoutGrid, ListTree,
+  LogOut, Moon, Plus, Scale, Search, Settings, Sun,
 } from "lucide-react";
 import { DEMO_ORG } from "../../lib/demo-data";
 import { useTheme } from "../../lib/theme";
 
-export type PageKey = "dashboard" | "journal" | "banque" | "import" | "balance" | "grand-livre" | "comptes" | "edi";
+export type PageKey = "dashboard" | "journal" | "banque" | "import" | "balance" | "grand-livre" | "comptes" | "edi" | "paie";
 
 const NAV: Array<{ key: PageKey; label: string; icon: typeof LayoutGrid }> = [
   { key: "dashboard", label: "Tableau de bord", icon: LayoutGrid },
-  { key: "journal", label: "Journal", icon: NotebookTabs },
+  { key: "journal", label: "Journal", icon: BookOpen },
   { key: "banque", label: "Banque", icon: Landmark },
-  { key: "import", label: "Import Excel", icon: FileSpreadsheet },
+  { key: "import", label: "Import Excel", icon: FilePlus },
   { key: "balance", label: "Balance", icon: Scale },
-  { key: "grand-livre", label: "Grand Livre", icon: BookOpen },
+  { key: "grand-livre", label: "Grand Livre", icon: BookCopy },
   { key: "comptes", label: "Plan comptable", icon: ListTree },
-  { key: "edi", label: "Exports EDI", icon: Send },
+  { key: "edi", label: "Exports EDI", icon: FileUp },
+  { key: "paie", label: "Paie", icon: Banknote },
 ];
 
-/** Small lime swoosh curve drawn under the active nav item (reference design). */
-function LimeSwoosh() {
+/** Wide lime swoosh sweeping under the active item, like the reference. */
+function NavSwoosh({ activeIndex, total }: { activeIndex: number; total: number }) {
+  const center = ((activeIndex + 0.5) / total) * 100;
+  const start = Math.max(center - 9, 0.5);
+  const end = Math.min(center + 17, 99.5);
   return (
-    <svg className="absolute -bottom-0.5 left-1/2 h-2.5 w-9 -translate-x-1/2" viewBox="0 0 36 10" fill="none" aria-hidden="true">
-      <path d="M2 3 C 10 9, 26 9, 34 3" stroke="#c6f135" strokeWidth="2.6" strokeLinecap="round" />
+    <svg className="pointer-events-none absolute -bottom-[9px] left-0 h-[16px] w-full overflow-visible" viewBox="0 0 100 16" preserveAspectRatio="none" aria-hidden="true">
+      <path
+        d={`M ${start} 2 Q ${center} 15 ${end} 6`}
+        fill="none" stroke="#a3e635" strokeWidth="2.2" strokeLinecap="round" vectorEffect="non-scaling-stroke"
+      />
     </svg>
   );
 }
@@ -59,6 +66,7 @@ export function AppShell({ page, onNavigate, onSignOut, children }: Props) {
     () => NAV.filter((n) => n.label.toLowerCase().includes(query.trim().toLowerCase())),
     [query],
   );
+  const activeIndex = Math.max(NAV.findIndex((n) => n.key === page), 0);
 
   const go = (key: PageKey) => {
     onNavigate(key);
@@ -68,18 +76,18 @@ export function AppShell({ page, onNavigate, onSignOut, children }: Props) {
 
   return (
     <div className="bg-dots min-h-screen">
-      <div className="mx-auto max-w-7xl px-4 pb-20 pt-5 sm:px-6">
-        {/* Top bar — logo, white pill nav with lime swoosh, search + actions */}
-        <header className="flex flex-wrap items-center gap-x-4 gap-y-3">
-          <div className="flex items-center gap-2.5 pr-1">
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-navy shadow-md">
-              <img src="/logo.png" alt="Kessef" className="h-8 w-8 rounded-full object-cover" />
+      <div className="mx-auto max-w-[1400px] px-4 pb-20 pt-4 sm:px-6">
+        {/* Top bar — black K logo, white pill nav (icon over label), grey search */}
+        <header className="no-print flex flex-wrap items-center gap-x-5 gap-y-3">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#111111] text-[22px] font-black leading-none text-lime-brand shadow-sm" aria-hidden="true">
+              K
             </span>
-            <span className="text-[22px] font-extrabold tracking-tight text-slate-900">Kessef</span>
+            <span className="text-[21px] font-bold tracking-tight text-slate-900">Kessef</span>
           </div>
 
           <nav
-            className="order-3 flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full border border-slate-100 bg-white p-1.5 shadow-[0_2px_18px_rgba(16,24,60,0.08)] lg:order-none lg:mx-auto"
+            className="relative order-3 flex max-w-full items-stretch gap-0.5 overflow-x-auto rounded-full border border-slate-200/80 bg-white px-2 py-1.5 shadow-[0_2px_16px_rgba(16,24,60,0.06)] lg:order-none lg:mx-auto"
             aria-label="Principal"
           >
             {NAV.map((item) => {
@@ -89,24 +97,23 @@ export function AppShell({ page, onNavigate, onSignOut, children }: Props) {
                 <button
                   key={item.key}
                   onClick={() => go(item.key)}
-                  className={`relative flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] transition sm:px-3.5 ${
-                    active ? "font-bold text-slate-900" : "font-medium text-slate-500 hover:text-slate-900"
+                  className={`relative flex shrink-0 flex-col items-center gap-1 rounded-full px-3 py-1 transition sm:px-3.5 ${
+                    active ? "text-slate-900" : "text-slate-500 hover:text-slate-900"
                   }`}
                   aria-current={active ? "page" : undefined}
                 >
-                  <Icon className={`h-4 w-4 ${active ? "text-[#7ba800]" : ""}`} strokeWidth={active ? 2.4 : 2} />
-                  {item.label}
-                  {active && <LimeSwoosh />}
+                  <Icon className={`h-[18px] w-[18px] ${active ? "text-[#65a30d]" : ""}`} strokeWidth={active ? 2.3 : 1.9} />
+                  <span className={`whitespace-nowrap text-[10.5px] leading-none ${active ? "font-bold" : "font-medium"}`}>{item.label}</span>
                 </button>
               );
             })}
+            <NavSwoosh activeIndex={activeIndex} total={NAV.length} />
           </nav>
 
-          <div className="ml-auto flex items-center gap-2.5 lg:ml-0">
-            {/* Search pill with page palette */}
+          <div className="ml-auto flex items-center gap-3.5 lg:ml-0">
+            {/* Grey search pill with page palette */}
             <div className="relative hidden md:block">
-              <div className="flex w-60 items-center gap-2 rounded-full border border-slate-100 bg-white px-4 py-2 shadow-[0_2px_14px_rgba(16,24,60,0.06)] xl:w-72">
-                <Search className="h-4 w-4 shrink-0 text-slate-400" />
+              <div className="flex w-64 items-center gap-2 rounded-full bg-[#eceef1] py-2 pl-4 pr-3 xl:w-80">
                 <input
                   ref={searchRef}
                   value={query}
@@ -117,16 +124,12 @@ export function AppShell({ page, onNavigate, onSignOut, children }: Props) {
                     if (e.key === "Enter" && matches[0]) go(matches[0].key);
                     if (e.key === "Escape") setPaletteOpen(false);
                   }}
-                  placeholder="Rechercher"
-                  className="w-full border-none bg-transparent text-sm outline-none"
+                  placeholder="Rechercher Ctrl+Shift+F"
+                  className="w-full border-none bg-transparent text-[13px] text-slate-700 outline-none"
                   style={{ background: "transparent", outline: "none" }}
                   aria-label="Rechercher une page"
                 />
-                <span className="flex shrink-0 items-center gap-1 text-[10px] font-semibold text-slate-400">
-                  <kbd className="rounded-md border border-slate-200 px-1.5 py-0.5">Ctrl</kbd>
-                  <kbd className="rounded-md border border-slate-200 px-1.5 py-0.5">Shift</kbd>
-                  <kbd className="rounded-md border border-slate-200 px-1.5 py-0.5">F</kbd>
-                </span>
+                <Search className="h-4 w-4 shrink-0 text-slate-500" />
               </div>
               {paletteOpen && (
                 <div className="absolute right-0 top-full z-30 mt-2 w-64 overflow-hidden rounded-2xl border border-slate-100 bg-white p-1.5 shadow-xl">
@@ -149,54 +152,52 @@ export function AppShell({ page, onNavigate, onSignOut, children }: Props) {
 
             <button
               onClick={toggle}
-              className="rounded-full border border-slate-100 bg-white p-2.5 text-slate-600 shadow-sm transition hover:text-slate-900"
+              className="text-slate-600 transition hover:text-slate-900"
               title={theme === "dark" ? "Passer en mode clair" : "Passer en mode sombre"}
               aria-label="Basculer le thème clair/sombre"
             >
-              {theme === "dark" ? <Sun className="h-4.5 w-4.5" /> : <Moon className="h-4.5 w-4.5" />}
+              {theme === "dark" ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
             </button>
             <button
               onClick={() => go("balance")}
-              className="relative rounded-full border border-slate-100 bg-white p-2.5 text-slate-600 shadow-sm transition hover:text-slate-900"
+              className="relative text-slate-600 transition hover:text-slate-900"
               title="Points à traiter"
               aria-label="Notifications — points à traiter"
             >
-              <Bell className="h-4.5 w-4.5" />
-              <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-red-500 ring-2 ring-white" />
+              <Bell className="h-5 w-5" />
+              <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-red-500" />
             </button>
             <button
               onClick={() => go("comptes")}
-              className="hidden rounded-full border border-slate-100 bg-white p-2.5 text-slate-600 shadow-sm transition hover:text-slate-900 sm:block"
+              className="hidden text-slate-600 transition hover:text-slate-900 sm:block"
               title="Paramètres du plan comptable"
               aria-label="Paramètres"
             >
-              <Settings className="h-4.5 w-4.5" />
+              <Settings className="h-5 w-5" />
             </button>
 
-            {/* Avatar stack */}
+            {/* Avatar stack (photos in the reference → gradient initials here) */}
             <div className="hidden items-center sm:flex" title="Yasmine Ramadan — Comptable">
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-amber-300 to-rose-400 text-xs font-bold text-white ring-2 ring-white">S</span>
               <span className="-ml-2.5 flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-sky-400 to-indigo-500 text-xs font-bold text-white ring-2 ring-white">M</span>
-              <span className="-ml-2.5 flex h-9 w-9 items-center justify-center rounded-full bg-lime-brand text-ink ring-2 ring-white">
-                <Plus className="h-4 w-4" strokeWidth={3} />
-              </span>
+              <span className="-ml-2.5 flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-emerald-300 to-teal-500 text-xs font-bold text-white ring-2 ring-white">A</span>
             </div>
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-navy text-xs font-bold text-white ring-2 ring-lime-brand/70" title="Yasmine Ramadan — Comptable">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-xs font-bold text-slate-600 ring-1 ring-slate-200" title="Yasmine Ramadan — Comptable">
               YR
             </div>
           </div>
         </header>
 
-        <main className="mt-8">{children}</main>
+        <main className="mt-7">{children}</main>
 
-        <footer className="mt-14 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+        <footer className="no-print mt-14 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
           <span>Kessef — comptabilité marocaine (CGNC) · montants en centimes, jamais en flottants</span>
           <span>{DEMO_ORG.legalName} · ICE {DEMO_ORG.ice} · {DEMO_ORG.city}</span>
         </footer>
       </div>
 
-      {/* Floating user chip (bottom-left, like the reference) */}
-      <div className="card fixed bottom-4 left-4 z-40 hidden items-center gap-3 rounded-full py-2 pl-2 pr-3 lg:flex">
+      {/* Floating user chip (bottom-left) */}
+      <div className="card no-print fixed bottom-4 left-4 z-40 hidden items-center gap-3 rounded-full py-2 pl-2 pr-3 lg:flex">
         <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-violet-400 to-fuchsia-500 text-xs font-bold text-white">YR</span>
         <span className="leading-tight">
           <span className="block text-[13px] font-bold text-slate-900">Yasmine Ramadan</span>
@@ -222,7 +223,7 @@ export function PageHeader({ title, subtitle, right }: { title: string; subtitle
         <h1 className="text-[32px] font-extrabold leading-tight tracking-tight text-slate-900">{title}</h1>
         {subtitle && <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-500">{subtitle}</p>}
       </div>
-      {right && <div className="ml-auto flex items-center gap-2">{right}</div>}
+      {right && <div className="no-print ml-auto flex items-center gap-2">{right}</div>}
     </div>
   );
 }

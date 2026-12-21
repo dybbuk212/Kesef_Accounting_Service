@@ -2,6 +2,8 @@ import { formatCentimesToMad } from "@kessef/ledger-engine";
 import { FISCAL_YEAR, JOURNALS, entryTotals, type DemoEntry } from "../lib/demo-data";
 import { ACCOUNTS } from "../lib/demo-data";
 import { JournalGrid } from "../components/journal-grid/JournalGrid";
+import { Printer } from "lucide-react";
+import { DEMO_ORG } from "../lib/demo-data";
 import { PageHeader } from "../components/layout/AppShell";
 
 type Props = {
@@ -16,11 +18,22 @@ export function JournalEntryPage({ entries, onPosted, onReverse }: Props) {
       <PageHeader
         title="Journal de saisie"
         subtitle="Le flux rapide de Libremen, reconstruit en TypeScript : date JJMM, Espace pour le n° de pièce et la répétition du libellé, « = » pour équilibrer. La validation est bloquante tant que Débit ≠ Crédit."
+        right={
+          <button onClick={() => window.print()} className="flex items-center gap-1.5 rounded-full bg-navy px-4 py-2.5 text-sm font-bold text-white shadow transition hover:brightness-150">
+            <Printer className="h-4 w-4" /> Exporter PDF
+          </button>
+        }
       />
-      <JournalGrid accounts={ACCOUNTS} journals={JOURNALS} fiscalYear={FISCAL_YEAR} existingEntries={entries} onPosted={onPosted} />
+      <div className="no-print">
+        <JournalGrid accounts={ACCOUNTS} journals={JOURNALS} fiscalYear={FISCAL_YEAR} existingEntries={entries} onPosted={onPosted} />
+      </div>
 
       <section className="card mt-5 p-5">
-        <h2 className="mb-3 text-lg font-semibold">Écritures récentes</h2>
+        <div className="mb-3 hidden print:block">
+          <p className="text-base font-bold">{DEMO_ORG.legalName} — Journal des écritures</p>
+          <p className="text-xs text-slate-500">ICE {DEMO_ORG.ice} · Extrait généré le {new Date().toLocaleDateString("fr-FR")} · Montants en MAD</p>
+        </div>
+        <h2 className="no-print mb-3 text-lg font-semibold">Écritures récentes</h2>
         <div className="scroll-thin overflow-x-auto">
           <table className="w-full min-w-[700px] text-left text-[13px]">
             <thead>
@@ -31,7 +44,7 @@ export function JournalEntryPage({ entries, onPosted, onReverse }: Props) {
                 <th className="pb-2 pr-3 font-medium">Libellés</th>
                 <th className="pb-2 pr-3 text-right font-medium">Débit MAD</th>
                 <th className="pb-2 pr-3 font-medium">Statut</th>
-                <th className="pb-2" />
+                <th className="no-print pb-2" />
               </tr>
             </thead>
             <tbody>
@@ -51,7 +64,7 @@ export function JournalEntryPage({ entries, onPosted, onReverse }: Props) {
                         {e.status === "posted" ? "Validée" : "Brouillon"}
                       </span>
                     </td>
-                    <td className="py-2.5">
+                    <td className="no-print py-2.5">
                       {e.status === "posted" && (
                         <button onClick={() => onReverse(e.id)} className="text-xs font-medium text-slate-500 underline-offset-2 hover:underline" title="Contrepassation">
                           Contrepasser
