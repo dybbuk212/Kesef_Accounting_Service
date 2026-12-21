@@ -1,0 +1,44 @@
+.github/workflows/ci.yml
+  h_3821ba613e4c4a 10-13
+.github/workflows/deploy.yml
+  h_3821ba613e4c4a 11-13,19-23,26-27,30-34
+DEPLOY.md
+  h_3821ba613e4c4a 52-129
+apps/api/package.json
+  h_3821ba613e4c4a 11
+files.txt
+  h_3821ba613e4c4a 113-118
+packages/db/migrations/control/0000_init_control.sql
+  h_3821ba613e4c4a 2
+packages/db/migrations/tenant/0000_init_tenant.sql
+  h_3821ba613e4c4a 2
+packages/db/package.json
+  h_3821ba613e4c4a 10
+packages/ui/package.json
+  h_3821ba613e4c4a 10
+sql/console/01-control.sql
+  h_3821ba613e4c4a 1-82
+sql/console/02-tenant-ledger.sql
+  h_3821ba613e4c4a 1-83
+sql/console/03-triggers.sql
+  h_3821ba613e4c4a 1-44
+sql/console/04-bank.sql
+  h_3821ba613e4c4a 1-36
+sql/console/05-seed.sql
+  h_3821ba613e4c4a 1-127
+sql/console/06-verify.sql
+  h_3821ba613e4c4a 1-8
+sql/kessef-full-setup.sql
+  h_3821ba613e4c4a 2,4-11,16,20,103,107,189,236,275
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b22937376b860e5181e566fa6af14588a1ee2622",
+  "prompts": {},
+  "humans": {
+    "h_3821ba613e4c4a": {
+      "author": "dybbuk <jkharchafi@outlook.com>"
+    }
+  }
+}
