@@ -1,0 +1,36 @@
+apps/api/src/index.ts
+  h_3821ba613e4c4a 6-7,55-56,68-76
+apps/api/src/middleware/audit.ts
+  h_3821ba613e4c4a 1-28
+apps/api/src/middleware/auth.ts
+  h_3821ba613e4c4a 5,9-15,40-53,56
+apps/api/src/middleware/rate-limit.ts
+  h_3821ba613e4c4a 5,7,10,12-17,20-29,32-35,37-41
+apps/api/src/middleware/tenant-router.ts
+  h_3821ba613e4c4a 15-17,21,23-24,26-59
+apps/api/src/routes/auth.ts
+  h_3821ba613e4c4a 3,32-44,46
+apps/api/src/routes/reports.ts
+  h_3821ba613e4c4a 597-617
+apps/api/test/security-and-exports.test.ts
+  h_3821ba613e4c4a 1-229
+apps/web/src/App.tsx
+  h_3821ba613e4c4a 88-90,150,154-155,162-181,193-199,206-208,210-224,229-233,353-355,357-365,372-406
+apps/web/src/components/layout/AppShell.tsx
+  h_3821ba613e4c4a 62-66,71-74,78-87,157-171
+apps/web/src/lib/api-client.ts
+  h_3821ba613e4c4a 8,10-43,50-51,107-111
+apps/web/src/pages/LiassePage.tsx
+  h_3821ba613e4c4a 20-21,42,181-190,197,291-295,297,318,387-410,456-457,462,516-530,535-546,582-616
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1b8777e4edfe9f092817832b62af6e20926af9f1",
+  "prompts": {},
+  "humans": {
+    "h_3821ba613e4c4a": {
+      "author": "dybbuk <jkharchafi@outlook.com>"
+    }
+  }
+}
