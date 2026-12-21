@@ -65,3 +65,48 @@ export const ledgerApi = {
     apiFetch("/api/ledger/imports", { method: "POST", body: JSON.stringify(payload) }),
   importJobs: () => apiFetch("/api/ledger/imports"),
 };
+
+// ---------------------------------------------------------------------------
+// Real-mode helpers (production build with VITE_API_URL set, e.g.
+// https://api.nexoria.my). In demo/preview builds hasRealApi is false and
+// the app keeps its in-memory demo state; these helpers are never called.
+// ---------------------------------------------------------------------------
+
+export const hasRealApi = API_BASE_URL.length > 0;
+
+export type ApiUser = { id: string; email: string; fullName: string; locale?: string };
+export type AuthResponse = { user: ApiUser; token?: string };
+export type MeResponse = {
+  user: ApiUser;
+  activeOrgId: string | null;
+  memberships: Array<{ role: string; organization: { id: string; legalName: string } }>;
+};
+
+export async function apiJson<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await apiFetch(path, init);
+  if (!res.ok) {
+    const err = await readApiError(res);
+    throw new Error(err.message || `HTTP ${res.status}`);
+  }
+  return (await res.json()) as T;
+}
+
+export function apiLogin(email: string, password: string): Promise<AuthResponse> {
+  return apiJson<AuthResponse>("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password }) });
+}
+
+export function apiRegister(email: string, password: string, fullName: string): Promise<AuthResponse> {
+  return apiJson<AuthResponse>("/api/auth/register", { method: "POST", body: JSON.stringify({ email, password, fullName }) });
+}
+
+export function apiMe(): Promise<MeResponse> {
+  return apiJson<MeResponse>("/api/auth/me");
+}
+
+export function apiLogout(): Promise<Response> {
+  return apiFetch("/api/auth/logout", { method: "POST" });
+}
+
+export function apiSwitchOrg(orgId: string): Promise<unknown> {
+  return apiJson("/api/auth/switch-org", { method: "POST", body: JSON.stringify({ orgId }) });
+}

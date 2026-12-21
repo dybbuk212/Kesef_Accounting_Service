@@ -9,6 +9,7 @@ export type AppEnv = {
     IMPORT_QUEUE: Queue;
     ALLOWED_ORIGINS: string; // comma-separated, e.g. "https://kessef.ma,http://localhost:5173"
     SESSION_COOKIE_NAME?: string;
+    COOKIE_DOMAIN?: string; // e.g. ".nexoria.my" (optional)
     [bindingName: string]: unknown; // TENANT_DB_001, TENANT_DB_002, ...
   };
   Variables: {

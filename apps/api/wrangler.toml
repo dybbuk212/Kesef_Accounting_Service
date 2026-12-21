@@ -9,7 +9,7 @@ preview_urls = false
 enabled = true
 
 [vars]
-ALLOWED_ORIGINS = "https://kessef-web.pages.dev,https://kessef.ma"
+ALLOWED_ORIGINS = "https://kessef-web.pages.dev,https://kessef.ma,https://nexoria.my,https://www.nexoria.my"
 SESSION_COOKIE_NAME = "kessef_session"
 
 # --- Resource IDs below were created 2026-12-21 (see DEPLOY.md §0bis) ---

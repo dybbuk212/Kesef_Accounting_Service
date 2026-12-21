@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { and, asc, eq, gte, lte } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
-import { accounts, entryLines, journalEntries } from "@kessef/db/tenant";
+import { accounts, entryLines, fiscalYears, journalEntries } from "@kessef/db/tenant";
 import {
   amortissementNatureFor,
   buildAmortizationSchedule,
@@ -14,7 +14,9 @@ import {
   type LiasseSheet,
   type Liasse,
   rollupStatements,
+  evaluateClosingGate,
   rollupTableau8,
+  validateLiasseCrossChecks,
   type AccountBalance,
   type AmortisableAsset,
 } from "@kessef/ma-cgnc";
@@ -219,4 +221,52 @@ reportsRoute.get("/grand-livre", async (c) => {
 reportsRoute.get("/journal-general", async (c) => {
   const items = await postedLinesInRange(c, c.req.query("from"), c.req.query("to"));
   return c.json({ items });
+});
+
+/** Cross-checks + closing gate for a period (balances up to `to`). */
+async function computeClosingReport(c: any, to?: string) {
+  const lines = await postedLinesInRange(c, undefined, to);
+  const balances = aggregateBalances(lines);
+  const liasse = computeLiasse(balances);
+  const liasse20 = computeLiasse20({ balances, movements: balances });
+  const checks = validateLiasseCrossChecks({ liasse, liasse20, balances });
+  return { balances, checks, gate: evaluateClosingGate(checks) };
+}
+
+/** GET /closing-report?to=YYYY-MM-DD — validation report without closing. */
+reportsRoute.get("/closing-report", async (c) => {
+  const to = c.req.query("to");
+  const { checks, gate } = await computeClosingReport(c, to);
+  return c.json({ closingDate: to ?? null, checks, canClose: gate.canClose, blocking: gate.blocking });
+});
+
+const closeExerciceSchema = z.object({ fiscalYearId: z.string().min(1) });
+
+/**
+ * POST /close-exercice { fiscalYearId } — gatekeeper: the fiscal year is
+ * marked closed ONLY when every cross-check passes (bilan équilibré, CPC,
+ * TAB4/6/8/9/12/13/14/16/20 vs balance). Otherwise 422 with the blockers.
+ */
+reportsRoute.post("/close-exercice", async (c) => {
+  const parsed = closeExerciceSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) {
+    return c.json({ code: "VALIDATION_ERROR", message: "fiscalYearId requis.", ...zodIssues(parsed.error) }, 400);
+  }
+  const db = drizzle(c.get("tenantDb"));
+  const fyRows = await db.select().from(fiscalYears).where(eq(fiscalYears.id, parsed.data.fiscalYearId)).limit(1);
+  const fy = fyRows[0];
+  if (!fy) return c.json({ code: "NOT_FOUND", message: "Exercice fiscal introuvable." }, 404);
+  if (fy.status === "closed") return c.json({ code: "ALREADY_CLOSED", message: "Exercice déjà clôturé." }, 409);
+
+  const { checks, gate } = await computeClosingReport(c, fy.endDate);
+  if (!gate.canClose) {
+    return c.json({
+      code: "CLOSING_BLOCKED",
+      message: `Clôture bloquée : ${gate.blocking.length} contrôle(s) en écart.`,
+      checks, blocking: gate.blocking,
+    }, 422);
+  }
+  const closedAt = Date.now();
+  await db.update(fiscalYears).set({ status: "closed", closedAt }).where(eq(fiscalYears.id, fy.id));
+  return c.json({ ok: true, fiscalYearId: fy.id, code: fy.code, closedAt, checksPassed: checks.length });
 });

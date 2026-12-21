@@ -2,6 +2,7 @@ import { useState } from "react";
 import { BadgeCheck, Moon, Sun } from "lucide-react";
 import { DEMO_ORG } from "../lib/demo-data";
 import { useTheme } from "../lib/theme";
+import { apiLogin, apiRegister } from "../lib/api-client";
 
 const FEATURES = [
   "Plan comptable CGNC (116 comptes) + liasse 20 tableaux",
@@ -9,11 +10,30 @@ const FEATURES = [
   "Exports SIMPL-IS / SIMPL-TVA et rapprochement bancaire",
 ];
 
-export function LoginPage({ onLogin }: { onLogin: (name: string) => void }) {
-  const [email, setEmail] = useState("comptable@atlas-negoce.ma");
+export function LoginPage({ onLogin, realMode = false }: { onLogin: (name: string) => void; realMode?: boolean }) {
+  const [email, setEmail] = useState(realMode ? "" : "comptable@atlas-negoce.ma");
   const [password, setPassword] = useState("");
-  const [name, setName] = useState("Yasmine Ramadan");
+  const [name, setName] = useState(realMode ? "" : "Yasmine Ramadan");
+  const [mode, setMode] = useState<"login" | "register">("login");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const { theme, toggle } = useTheme();
+
+  async function submitReal(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const res = mode === "register"
+        ? await apiRegister(email, password, name)
+        : await apiLogin(email, password);
+      onLogin(res.user.fullName);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Connexion impossible. Vérifiez l'API (VITE_API_URL) puis réessayez.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <div className="bg-dots relative flex min-h-screen items-center justify-center px-4 py-8">
@@ -51,16 +71,16 @@ export function LoginPage({ onLogin }: { onLogin: (name: string) => void }) {
               ))}
             </ul>
             <p className="relative mt-auto pt-8 text-xs font-medium text-white/60">
-              {DEMO_ORG.legalName} · {DEMO_ORG.city} · ICE {DEMO_ORG.ice}
+              {realMode ? "Kessef · Production" : `${DEMO_ORG.legalName} · ${DEMO_ORG.city} · ICE ${DEMO_ORG.ice}`}
             </p>
           </div>
 
           {/* Form panel */}
           <form
             className="p-7"
-            onSubmit={(e) => { e.preventDefault(); onLogin(name || email.split("@")[0] || "Comptable"); }}
+            onSubmit={realMode ? submitReal : (e) => { e.preventDefault(); onLogin(name || email.split("@")[0] || "Comptable"); }}
           >
-            <h1 className="text-2xl font-extrabold text-slate-900">Bon retour</h1>
+            <h1 className="text-2xl font-extrabold text-slate-900">{realMode && mode === "register" ? "Créer un compte" : "Bon retour"}</h1>
             <p className="mt-1 text-sm text-slate-500">
               Comptabilité marocaine — CGNC, TVA, SIMPL-IS/TVA. Session cookie HttpOnly en production.
             </p>
@@ -77,18 +97,41 @@ export function LoginPage({ onLogin }: { onLogin: (name: string) => void }) {
             </label>
             <label className="mt-4 flex flex-col gap-1.5 text-sm font-medium text-slate-600">
               Mot de passe
-              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
+              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required
                 className="rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" placeholder="••••••••••" />
             </label>
 
-            <button type="submit" className="mt-6 w-full rounded-full bg-navy py-3 text-sm font-bold text-white shadow transition hover:brightness-150">
-              Entrer dans Kessef
+            {realMode && error && (
+              <div className="mt-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-800" role="alert">
+                {error}
+              </div>
+            )}
+
+            <button type="submit" disabled={busy}
+              className="mt-6 w-full rounded-full bg-navy py-3 text-sm font-bold text-white shadow transition hover:brightness-150 disabled:opacity-60">
+              {busy ? "Connexion…" : realMode && mode === "register" ? "Créer le compte" : "Entrer dans Kessef"}
             </button>
 
-            <div className="mt-4 rounded-2xl bg-lime-soft px-4 py-3 text-[13px] text-slate-700">
-              <strong>Démo :</strong> aucun serveur requis — cliquez simplement « Entrer ». Les données ci-dessous
-              ({DEMO_ORG.legalName}, Tanger) sont fictives et tout reste dans votre navigateur.
-            </div>
+            {realMode ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(null); }}
+                  className="mt-3 w-full text-center text-sm font-semibold text-slate-600 underline-offset-2 hover:underline"
+                >
+                  {mode === "login" ? "Pas de compte ? Créer un compte" : "J'ai déjà un compte"}
+                </button>
+                <div className="mt-4 rounded-2xl bg-lime-soft px-4 py-3 text-[13px] text-slate-700">
+                  <strong>Production :</strong> connexion réelle à l'API (cookie de session HttpOnly).
+                  Inscription : mot de passe ≥ 10 caractères. Pensez à créer votre organisation après l'inscription.
+                </div>
+              </>
+            ) : (
+              <div className="mt-4 rounded-2xl bg-lime-soft px-4 py-3 text-[13px] text-slate-700">
+                <strong>Démo :</strong> aucun serveur requis — cliquez simplement « Entrer ». Les données ci-dessous
+                ({DEMO_ORG.legalName}, Tanger) sont fictives et tout reste dans votre navigateur.
+              </div>
+            )}
           </form>
         </div>
 

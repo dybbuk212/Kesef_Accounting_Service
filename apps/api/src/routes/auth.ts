@@ -34,9 +34,20 @@ async function issueSession(c: any, userId: string) {
     tokenHash: await sha256Hex(token), expiresAt: now + SESSION_TTL_MS, createdAt: now,
   });
   const cookieName = c.env.SESSION_COOKIE_NAME || "kessef_session";
+  // Secure everywhere except plain-http localhost development. SameSite=Lax
+  // is correct here: nexoria.my -> api.nexoria.my is same-site (subdomain),
+  // so the cookie flows with credentials:'include' fetches. COOKIE_DOMAIN
+  // (e.g. ".nexoria.my") is only needed for SSR on the apex domain.
+  let isLocalHttp = false;
+  try {
+    const u = new URL(c.req.url);
+    isLocalHttp = u.protocol === "http:" && (u.hostname === "localhost" || u.hostname === "127.0.0.1");
+  } catch { /* keep Secure */ }
+  const cookieDomain: string | undefined = c.env.COOKIE_DOMAIN || undefined;
   setCookie(c, cookieName, token, {
     httpOnly: true, sameSite: "Lax", path: "/", maxAge: SESSION_TTL_MS / 1000,
-    secure: cookieName.startsWith("kessef_session") && (c.env.ALLOWED_ORIGINS || "").includes("https://"),
+    secure: !isLocalHttp,
+    ...(cookieDomain ? { domain: cookieDomain } : {}),
   });
   return token;
 }

@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { and, asc, desc, eq, gte, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, lte, sql, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { z } from "zod";
 import { accounts, entryLines, fiscalYears, journalEntries, journals } from "@kessef/db/tenant";
@@ -42,6 +42,7 @@ const listQuerySchema = z.object({
   fromDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   toDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
+  includeLines: z.coerce.boolean().optional(),
   offset: z.coerce.number().int().min(0).default(0),
 });
 
@@ -94,6 +95,21 @@ entriesRoute.get("/", async (c) => {
     .orderBy(desc(journalEntries.entryDate), desc(journalEntries.createdAt))
     .limit(q.limit)
     .offset(q.offset);
+  if (q.includeLines && rows.length > 0) {
+    const ids = rows.map((r) => r.id);
+    const lines = await db.select().from(entryLines)
+      .where(inArray(entryLines.entryId, ids))
+      .orderBy(asc(entryLines.entryId), asc(entryLines.lineOrder));
+    const byEntry = new Map<string, typeof lines>();
+    for (const l of lines) {
+      const arr = byEntry.get(l.entryId) ?? [];
+      arr.push(l); byEntry.set(l.entryId, arr);
+    }
+    return c.json({
+      items: rows.map((r) => ({ ...r, lines: byEntry.get(r.id) ?? [] })),
+      limit: q.limit, offset: q.offset,
+    });
+  }
   return c.json({ items: rows, limit: q.limit, offset: q.offset });
 });
 

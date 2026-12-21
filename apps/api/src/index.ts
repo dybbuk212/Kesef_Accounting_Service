@@ -59,6 +59,8 @@ base.route("/api/orgs", orgsRoute);
 
 // Tenant-plane routes: session + membership + tenant D1 binding
 base.use("/api/ledger/*", requireAuth, resolveTenant);
+// Alias /api/liasse/* (bilan, liasse20, closing gatekeeper) — same guards.
+base.use("/api/liasse/*", requireAuth, resolveTenant);
 
 const app = base
   .get("/health", (c) => c.json({ ok: true, service: "kessef-api", timestamp: Date.now() }))
@@ -66,6 +68,7 @@ const app = base
   .route("/api/ledger/accounts", accountsRoute)
   .route("/api/ledger/journals", journalsRoute)
   .route("/api/ledger/reports", reportsRoute)
+  .route("/api/liasse", reportsRoute)
   .route("/api/ledger/edi", ediRoute)
   .route("/api/ledger/bank", bankRoute)
   .route("/api/ledger/imports", importsRoute);
