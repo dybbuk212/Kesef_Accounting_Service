@@ -1,4 +1,5 @@
 name = "kessef-api"
+account_id = "99bee5e49f17b463a11027813ef71b80"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat"]
@@ -10,19 +11,23 @@ enabled = true
 ALLOWED_ORIGINS = "https://kessef.ma,http://localhost:5173"
 SESSION_COOKIE_NAME = "kessef_session"
 
-# Control plane (users, sessions, organizations, memberships, edi_jobs)
+# --- Resource IDs below were created 2026-12-21 (see DEPLOY.md §0bis) ---
+# Control plane (users, sessions, organizations, memberships, edi_jobs).
+# QUICKSTART: one single D1 ("kessef") hosts BOTH planes for now — in
+# wrangler.toml both bindings point at the same database_id, and the full
+# setup SQL (sql/kessef-full-setup.sql) creates control + tenant tables in it.
+# For multi-tenant production, split: give each company its own D1
+# (scripts/provision-tenant-d1.ts prints the block; then redeploy).
 [[d1_databases]]
 binding = "CONTROL_DB"
-database_name = "kessef-control"
-database_id = "REPLACE_WITH_CONTROL_DB_ID"
+database_name = "kessef"
+database_id = "055a30b3-dec7-4490-9f70-6c9f4d4a48bd"
 migrations_dir = "../../packages/db/migrations/control"
 
-# Tenant ledgers: one D1 per company. scripts/provision-tenant-d1.ts prints
-# the block to add here for each new company; then redeploy this Worker.
 [[d1_databases]]
 binding = "TENANT_DB_001"
-database_name = "kessef-tenant-atlas-negoce"
-database_id = "REPLACE_WITH_TENANT_001_DB_ID"
+database_name = "kessef"
+database_id = "055a30b3-dec7-4490-9f70-6c9f4d4a48bd"
 migrations_dir = "../../packages/db/migrations/tenant"
 
 [[kv_namespaces]]
@@ -32,8 +37,8 @@ preview_id = "REPLACE_WITH_TENANT_CACHE_KV_PREVIEW_ID"
 
 [[r2_buckets]]
 binding = "FILES_BUCKET"
-bucket_name = "kessef-files"
-preview_bucket_name = "kessef-files-preview"
+bucket_name = "kessef"
+# No preview_bucket_name: local dev emulates R2; remote preview reuses this bucket.
 
 [[queues.producers]]
 binding = "EDI_QUEUE"

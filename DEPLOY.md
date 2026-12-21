@@ -5,12 +5,49 @@ Commands are run from the **repo root** unless noted. All of them are copy-paste
 ## 0. Prerequisites
 
 ```bash
-node -v            # 22 recommended (see .nvmrc), >= 20 works
+node -v            # >= 22.12 required (Vite 8 / Vitest 4 / Wrangler 4 engines; see .nvmrc "22")
 corepack enable    # provides pnpm via the packageManager field (optional)
 pnpm -v            # 9.x
 pnpm exec wrangler --version
 pnpm exec wrangler login        # OR: export CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=...
 ```
+
+## 0bis. Your Cloudflare resources (already created — 21 Dec 2026)
+
+| Resource | Value | Where it's configured |
+|---|---|---|
+| D1 database | `kessef` · id `055a30b3-dec7-4490-9f70-6c9f4d4a48bd` | `apps/api/wrangler.toml` → `CONTROL_DB` **and** `TENANT_DB_001` (single-DB quickstart) |
+| R2 bucket | `kessef` (Western Europe) | `wrangler.toml` → `FILES_BUCKET` (`bucket_name = "kessef"`) |
+| Account ID | `99bee5e49f17b463a11027813ef71b80` | `wrangler.toml` → `account_id` |
+
+> 🔐 **Security:** API tokens / R2 S3 keys are **never** stored in this repo (see
+> `.dev.vars.example`). If a token was ever pasted into a chat/ticket, treat it as
+> compromised: revoke it, create a new least-privilege token (Workers + D1 + R2 +
+> KV + Queues **Edit**), and supply it via `wrangler login`, local env vars, or
+> GitHub Secrets. The Worker accesses R2/D1 only through bindings — no S3 keys needed.
+> Also: don't expose the bucket through its public `*.r2.dev` URL for private
+> files — Kessef serves files through the Worker (signed by session), keep public access off.
+
+### Run the full SQL on D1 — two ways
+
+**A) Dashboard (no CLI):**
+1. Cloudflare dashboard → **Storage & Databases → D1** → database **`kessef`**
+2. **Console** tab → open `sql/kessef-full-setup.sql`, copy **all** of it, paste, **Execute**
+3. That creates: control tables + tenant ledger tables + balance triggers +
+   bank-reconciliation tables, and seeds **116 CGNC accounts**, 6 journals,
+   fiscal year 2026, and a sample bank account. Idempotent — safe to re-run.
+
+**B) Wrangler:**
+```bash
+cd apps/api
+pnpm exec wrangler d1 execute kessef --remote --file=../../sql/kessef-full-setup.sql
+# check:
+pnpm exec wrangler d1 execute kessef --remote --command="SELECT COUNT(*) AS accounts FROM accounts;"
+```
+
+> Single-DB note: control + tenant tables share this one D1 for the quickstart
+> (table names don't collide). To split per-company later, follow §5 — each
+> tenant gets its own D1 with only the tenant section of the script.
 
 ## 1. Install, test, build (local sanity)
 

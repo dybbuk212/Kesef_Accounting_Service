@@ -11,7 +11,7 @@ import {
   type BankLineInput,
   type LedgerBankLineInput,
 } from "@kessef/ledger-engine";
-import type { AppEnv } from "../env";
+import { zodIssues, type AppEnv } from "../env";
 import { requireRole } from "../middleware/auth";
 
 export const bankRoute = new Hono<AppEnv>();
@@ -97,7 +97,7 @@ bankRoute.get("/accounts", async (c) => {
 
 bankRoute.post("/accounts", writeGuard, async (c) => {
   const parsed = createBankAccountSchema.safeParse(await c.req.json().catch(() => null));
-  if (!parsed.success) return c.json({ code: "VALIDATION_ERROR", issues: parsed.error.flatten() }, 400);
+  if (!parsed.success) return c.json({ code: "VALIDATION_ERROR", issues: zodIssues(parsed.error) }, 400);
   const db = drizzle(c.get("tenantDb"));
   const [gl] = await db.select({ code: accounts.code }).from(accounts).where(eq(accounts.code, parsed.data.glAccountCode)).limit(1);
   if (!gl) return c.json({ code: "INVALID_ACCOUNT_OR_TIERS", message: `GL account ${parsed.data.glAccountCode} not in CGNC plan.` }, 400);
@@ -126,7 +126,7 @@ bankRoute.get("/accounts/:id/lines", async (c) => {
 
 bankRoute.post("/accounts/:id/lines", writeGuard, async (c) => {
   const parsed = importStatementSchema.safeParse(await c.req.json().catch(() => null));
-  if (!parsed.success) return c.json({ code: "VALIDATION_ERROR", issues: parsed.error.flatten() }, 400);
+  if (!parsed.success) return c.json({ code: "VALIDATION_ERROR", issues: zodIssues(parsed.error) }, 400);
   const db = drizzle(c.get("tenantDb"));
   const bankAccountId = c.req.param("id");
   const [account] = await db.select().from(bankAccounts).where(eq(bankAccounts.id, bankAccountId)).limit(1);
@@ -198,7 +198,7 @@ bankRoute.post("/reconciliation/auto-match", writeGuard, async (c) => {
 
 bankRoute.post("/reconciliation/match", writeGuard, async (c) => {
   const parsed = manualMatchSchema.safeParse(await c.req.json().catch(() => null));
-  if (!parsed.success) return c.json({ code: "VALIDATION_ERROR", issues: parsed.error.flatten() }, 400);
+  if (!parsed.success) return c.json({ code: "VALIDATION_ERROR", issues: zodIssues(parsed.error) }, 400);
   const db = drizzle(c.get("tenantDb"));
   const [bankLine] = await db.select().from(bankStatementLines).where(eq(bankStatementLines.id, parsed.data.bankLineId)).limit(1);
   if (!bankLine) return c.json({ code: "BANK_LINE_NOT_FOUND", message: "Bank statement line not found." }, 404);

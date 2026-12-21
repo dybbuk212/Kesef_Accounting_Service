@@ -4,7 +4,7 @@ import { drizzle } from "drizzle-orm/d1";
 import { z } from "zod";
 import { accounts, entryLines, fiscalYears, journalEntries, journals } from "@kessef/db/tenant";
 import { formatPieceNumber, validateEntry } from "@kessef/ledger-engine";
-import type { AppEnv } from "../env";
+import { zodIssues, type AppEnv } from "../env";
 import { requireRole } from "../middleware/auth";
 
 const lineInputSchema = z
@@ -77,7 +77,7 @@ export const entriesRoute = new Hono<AppEnv>();
 
 entriesRoute.get("/", async (c) => {
   const parsed = listQuerySchema.safeParse(c.req.query());
-  if (!parsed.success) return c.json({ code: "VALIDATION_ERROR", issues: parsed.error.flatten() }, 400);
+  if (!parsed.success) return c.json({ code: "VALIDATION_ERROR", issues: zodIssues(parsed.error) }, 400);
   const q = parsed.data;
   const db = drizzle(c.get("tenantDb"));
   const filters = [];
@@ -120,7 +120,7 @@ entriesRoute.get("/:id", async (c) => {
  */
 entriesRoute.post("/", requireRole("owner", "accountant", "fiduciaire"), async (c) => {
   const parsed = createEntrySchema.safeParse(await c.req.json().catch(() => null));
-  if (!parsed.success) return c.json({ code: "VALIDATION_ERROR", issues: parsed.error.flatten() }, 400);
+  if (!parsed.success) return c.json({ code: "VALIDATION_ERROR", issues: zodIssues(parsed.error) }, 400);
   const input = parsed.data;
   const userId = c.get("userId");
   const db = drizzle(c.get("tenantDb"));
@@ -246,7 +246,7 @@ entriesRoute.post("/:id/post", requireRole("owner", "accountant", "fiduciaire"),
 entriesRoute.post("/:id/reverse", requireRole("owner", "accountant", "fiduciaire"), async (c) => {
   const originalId = c.req.param("id");
   const parsed = reverseEntrySchema.safeParse(await c.req.json().catch(() => ({})));
-  if (!parsed.success) return c.json({ code: "VALIDATION_ERROR", issues: parsed.error.flatten() }, 400);
+  if (!parsed.success) return c.json({ code: "VALIDATION_ERROR", issues: zodIssues(parsed.error) }, 400);
   const userId = c.get("userId");
   const db = drizzle(c.get("tenantDb"));
 

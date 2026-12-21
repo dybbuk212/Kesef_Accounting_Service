@@ -15,9 +15,12 @@ export default defineConfig({
     },
   },
   server: {
-    host: "0.0.0.0",
+    // Secure default: localhost only. The patched Vite dev server must not be
+    // network-exposed by default (Dependabot #53). Preview sandboxes pass
+    // `--host 0.0.0.0` explicitly on the CLI instead.
+    host: process.env.VITE_DEV_HOST || "127.0.0.1",
     port: 5173,
-    allowedHosts: true,
+    allowedHosts: true, // dev-server only; production is static assets on Pages
     proxy: {
       "/api": { target: "http://127.0.0.1:8787", changeOrigin: true },
       "/health": { target: "http://127.0.0.1:8787", changeOrigin: true },

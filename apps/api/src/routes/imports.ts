@@ -3,7 +3,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { z } from "zod";
 import { importJobs } from "@kessef/db/control";
-import type { AppEnv } from "../env";
+import { zodIssues, type AppEnv } from "../env";
 import { requireRole } from "../middleware/auth";
 import type { ImportQueueMessage } from "../queues/import-consumer";
 
@@ -26,7 +26,7 @@ const createImportSchema = z.object({
  */
 importsRoute.post("/", requireRole("owner", "accountant", "fiduciaire"), async (c) => {
   const parsed = createImportSchema.safeParse(await c.req.json().catch(() => null));
-  if (!parsed.success) return c.json({ code: "VALIDATION_ERROR", issues: parsed.error.flatten() }, 400);
+  if (!parsed.success) return c.json({ code: "VALIDATION_ERROR", issues: zodIssues(parsed.error) }, 400);
   const orgId = c.get("activeOrgId")!;
   const jobId = crypto.randomUUID();
   const r2ObjectKey = `imports/${orgId}/${jobId}.csv`;

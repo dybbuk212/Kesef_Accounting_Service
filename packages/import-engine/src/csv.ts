@@ -57,11 +57,19 @@ export function rowsToObjects(rows: string[][]): Array<Record<string, string>> {
 }
 
 export function normalizeHeader(raw: string): string {
-  return raw
-    .trim()
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_+|_+$/g, "");
+  // Manual scan (no regex on uncontrolled input — CodeQL js/polynomial-redos):
+  // lowercase, strip combining diacritics, collapse runs of non-alphanumerics
+  // to a single "_", trim leading/trailing "_".
+  let result = "";
+  for (const ch of raw.trim().toLowerCase()) {
+    for (const part of ch.normalize("NFD")) {
+      const cp = part.codePointAt(0) ?? 0;
+      if (cp >= 0x300 && cp <= 0x36f) continue; // combining diacritical mark
+      const isAlnum = (cp >= 97 && cp <= 122) || (cp >= 48 && cp <= 57);
+      if (isAlnum) result += part;
+      else if (result !== "" && !result.endsWith("_")) result += "_";
+    }
+  }
+  while (result.endsWith("_")) result = result.slice(0, -1);
+  return result;
 }

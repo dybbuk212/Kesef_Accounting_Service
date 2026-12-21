@@ -36,3 +36,18 @@ export async function sha256Hex(raw: string): Promise<string> {
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
 }
+
+/** Zod v4-compatible replacement for the removed `error.flatten()`:
+ *  same { formErrors, fieldErrors } shape the API has always returned. */
+export function zodIssues(error: {
+  issues: ReadonlyArray<{ path: ReadonlyArray<PropertyKey>; message: string }>;
+}): { formErrors: string[]; fieldErrors: Record<string, string[]> } {
+  const formErrors: string[] = [];
+  const fieldErrors: Record<string, string[]> = {};
+  for (const issue of error.issues) {
+    if (issue.path.length === 0) { formErrors.push(issue.message); continue; }
+    const field = issue.path.map((seg) => String(seg)).join(".");
+    (fieldErrors[field] ??= []).push(issue.message);
+  }
+  return { formErrors, fieldErrors };
+}

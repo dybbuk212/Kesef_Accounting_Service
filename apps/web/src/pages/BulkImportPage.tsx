@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-// SheetJS (xlsx) is loaded lazily in onFile() so it stays out of the initial bundle.
+// Excel parsing (ExcelJS) is loaded lazily in onFile() so it stays out of the initial bundle.
 import { formatCentimesToMad, formatPieceNumber, parsePieceNumber } from "@kessef/ledger-engine";
 import { IMPORT_TEMPLATE_CSV, parseImportCsv, type ImportParseResult } from "@kessef/import-engine";
 import { FISCAL_YEAR, type DemoEntry } from "../lib/demo-data";
@@ -13,6 +13,26 @@ function downloadTemplate() {
   const a = document.createElement("a");
   a.href = url; a.download = "kessef-modele-import.csv"; a.click();
   URL.revokeObjectURL(url);
+}
+
+
+/** ExcelJS cell value -> plain text (handles dates, formula results, rich text). */
+function cellText(value: unknown): string {
+  if (value === null || value === undefined) return "";
+  if (value instanceof Date) return value.toISOString().slice(0, 10);
+  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") return String(value);
+  if (typeof value === "object") {
+    const o = value as Record<string, unknown>;
+    if (Array.isArray(o.richText)) return o.richText.map((seg) => cellText((seg as Record<string, unknown>)?.text)).join("");
+    if ("result" in o) return cellText(o.result);
+    if (typeof o.text === "string") return o.text;
+  }
+  return "";
+}
+
+function csvEscape(field: string): string {
+  const needsQuotes = field.includes(";") || field.includes('"') || field.includes("\n") || field.includes("\r");
+  return needsQuotes ? '"' + field.split('"').join('""') + '"' : field;
 }
 
 export function BulkImportPage({ existingEntries, onImportEntries }: Props) {
@@ -33,14 +53,26 @@ export function BulkImportPage({ existingEntries, onImportEntries }: Props) {
       if (/\.csv$/i.test(file.name) || file.type === "text/csv") {
         setCsvText(await file.text());
       } else {
-        // .xlsx / .xls: convert the first sheet to CSV in the browser (SheetJS),
-        // then feed the exact same parser the Queue consumer uses.
+        // .xlsx: read the first sheet with ExcelJS in the browser, convert it
+        // to CSV text, then feed the exact same parser the Queue consumer uses.
+        // (exceljs replaces the vulnerable SheetJS `xlsx` npm package — see SECURITY.md)
         const buf = await file.arrayBuffer();
-        const XLSX = await import("xlsx");
-        const wb = XLSX.read(buf, { type: "array" });
-        const sheet = wb.Sheets[wb.SheetNames[0]!];
-        if (!sheet) throw new Error("Aucune feuille dans le classeur.");
-        setCsvText(XLSX.utils.sheet_to_csv(sheet));
+        const mod = (await import("exceljs")) as unknown as { default?: unknown; Workbook?: unknown };
+        const WorkbookCtor = (mod.default ?? mod.Workbook) as new () => {
+          xlsx: { load(data: ArrayBuffer): Promise<unknown> };
+          worksheets: Array<{ eachRow(options: { includeEmpty: boolean }, cb: (row: { values: unknown }) => void): void }>;
+        };
+        const wb = new WorkbookCtor();
+        await wb.xlsx.load(buf);
+        const ws = wb.worksheets[0];
+        if (!ws) throw new Error("Aucune feuille dans le classeur.");
+        const lines: string[] = [];
+        ws.eachRow({ includeEmpty: false }, (row) => {
+          const vals = ((row.values as unknown[]) ?? []).slice(1).map(cellText);
+          while (vals.length > 0 && vals[vals.length - 1] === "") vals.pop();
+          lines.push(vals.map(csvEscape).join(";"));
+        });
+        setCsvText(lines.join("\n"));
       }
       setNotice(null);
     } catch (err) {

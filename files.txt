@@ -1,9 +1,12 @@
+.dev.vars.example
+.github/dependabot.yml
 .github/workflows/ci.yml
 .github/workflows/deploy.yml
 .gitignore
 .nvmrc
 DEPLOY.md
 README.md
+SECURITY.md
 apps/api/package.json
 apps/api/src/env.ts
 apps/api/src/index.ts
@@ -107,5 +110,6 @@ pnpm-lock.yaml
 pnpm-workspace.yaml
 scripts/migrate-tenants.ts
 scripts/provision-tenant-d1.ts
+sql/kessef-full-setup.sql
 tsconfig.base.json
 turbo.json

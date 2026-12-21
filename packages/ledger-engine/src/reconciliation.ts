@@ -55,15 +55,21 @@ function daysBetween(aIso: string, bIso: string): number {
 }
 
 function tokenize(text: string): Set<string> {
-  return new Set(
-    text
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[̀-ͯ]/g, "")
-      .replace(/[^a-z0-9]+/g, " ")
-      .split(/\s+/)
-      .filter((t) => t.length >= 3),
-  );
+  // Manual scan instead of regexes over uncontrolled labels (CodeQL-safe):
+  // lowercase, strip diacritics, split on anything that is not [a-z0-9].
+  const tokens = new Set<string>();
+  let current = "";
+  const flush = () => { if (current.length >= 3) tokens.add(current); current = ""; };
+  for (const ch of text.toLowerCase()) {
+    for (const part of ch.normalize("NFD")) {
+      const cp = part.codePointAt(0) ?? 0;
+      if (cp >= 0x300 && cp <= 0x36f) continue;
+      if ((cp >= 97 && cp <= 122) || (cp >= 48 && cp <= 57)) current += part;
+      else flush();
+    }
+  }
+  flush();
+  return tokens;
 }
 
 function labelOverlap(a: string, b: string): number {
