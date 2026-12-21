@@ -1,0 +1,26 @@
+apps/api/src/index.ts
+  h_3821ba613e4c4a 64-65,68
+apps/web/public/_headers
+  h_3821ba613e4c4a 5
+apps/web/src/App.tsx
+  h_3821ba613e4c4a 16,20,92-94,111-119,123-127,182,188-203,266,388-405,418
+apps/web/src/components/layout/AppShell.tsx
+  h_3821ba613e4c4a 75,87,160-185
+apps/web/src/lib/api-client.ts
+  h_3821ba613e4c4a 45-75,83-94,237-250
+apps/web/src/pages/SelectOrgPage.tsx
+  h_3821ba613e4c4a 1-286
+sql/console/12-fix-org-onboarding.sql
+  h_3821ba613e4c4a 1-91
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a64196ca9675dbd1c680fb73868f1d5b14b52f24",
+  "prompts": {},
+  "humans": {
+    "h_3821ba613e4c4a": {
+      "author": "dybbuk <jkharchafi@outlook.com>"
+    }
+  }
+}
