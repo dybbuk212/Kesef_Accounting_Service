@@ -7,13 +7,15 @@ import { frDateLabel, PageHeader } from "../components/layout/AppShell";
 const labelOf = (code: string) => ACCOUNTS.find((a) => a.code === code)?.labelFr ?? code;
 
 function BarSpark({ values }: { values: number[] }) {
-  const max = Math.max(...values.map(Math.abs), 1);
+  const max = Math.max(...values.map((v) => Math.abs(v)), 1);
+  const w = Math.max(values.length * 7, 28);
   return (
-    <div className="flex h-7 items-end gap-[3px]" aria-hidden="true">
-      {values.map((v, i) => (
-        <span key={i} className="w-[3.5px] rounded-full bg-slate-700" style={{ height: `${Math.max(14, (Math.abs(v) / max) * 100)}%` }} />
-      ))}
-    </div>
+    <svg viewBox={`0 0 ${w} 28`} className="h-7" aria-hidden="true">
+      {values.map((v, i) => {
+        const h = Math.max(4, (Math.abs(v) / max) * 24);
+        return <rect key={i} x={i * 7} y={28 - h} width="3.5" height={h} rx="1.75" fill="#334155" />;
+      })}
+    </svg>
   );
 }
 

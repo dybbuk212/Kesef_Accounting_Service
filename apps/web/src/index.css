@@ -40,6 +40,9 @@ input:focus, select:focus, textarea:focus { outline: 2px solid #101736; outline-
 
 ::selection { background: #c6f135; color: #101736; }
 
+/* Search pill input stays transparent even in dark mode (CSP: no inline styles). */
+.search-pill-input { background: transparent !important; border: none !important; outline: none !important; box-shadow: none !important; }
+
 /* ---------- Dark mode (whole app) ---------- */
 .dark body { background: #0a0f1e; }
 .dark {

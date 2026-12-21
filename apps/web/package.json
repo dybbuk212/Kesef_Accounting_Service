@@ -16,6 +16,7 @@
     "@kessef/ma-edi": "file:../../packages/ma-edi",
     "@kessef/ma-payroll": "workspace:^",
     "exceljs": "^4.4.0",
+    "jspdf": "4.2.1",
     "lucide-react": "^1.94.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

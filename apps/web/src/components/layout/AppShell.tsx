@@ -83,9 +83,9 @@ export function AppShell({ page, onNavigate, onSignOut, children }: Props) {
 
   return (
     <div className="bg-dots min-h-screen">
-      <div className="mx-auto max-w-[1400px] px-4 pb-20 pt-4 sm:px-6">
+      <div className="w-full px-4 pb-20 pt-4 sm:px-6">
         {/* Top bar — black K logo, white pill nav (icon over label), grey search */}
-        <header className="no-print flex flex-wrap items-center gap-x-5 gap-y-3">
+        <header className="no-print flex flex-nowrap items-center gap-3">
           <div className="flex items-center gap-2.5">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#111111] text-[22px] font-black leading-none text-lime-brand shadow-sm" aria-hidden="true">
               K
@@ -93,8 +93,9 @@ export function AppShell({ page, onNavigate, onSignOut, children }: Props) {
             <span className="text-[21px] font-bold tracking-tight text-slate-900">Kessef</span>
           </div>
 
+          <div className="relative min-w-0 flex-1 overflow-x-auto pb-1 pt-[16px]">
           <nav
-            className="relative order-3 mt-1 flex max-w-full items-stretch gap-0.5 overflow-x-auto rounded-full border border-slate-200/80 bg-white px-2 py-1.5 shadow-[0_2px_16px_rgba(16,24,60,0.06)] lg:order-none lg:mx-auto"
+            className="relative mx-auto flex w-max items-stretch gap-0.5 rounded-full border border-slate-200/80 bg-white px-2 py-1.5 shadow-[0_2px_16px_rgba(16,24,60,0.06)]"
             aria-label="Principal"
           >
             {NAV.map((item) => {
@@ -116,11 +117,12 @@ export function AppShell({ page, onNavigate, onSignOut, children }: Props) {
             })}
             <NavSwoosh activeIndex={activeIndex} total={NAV.length} />
           </nav>
+          </div>
 
-          <div className="ml-auto flex items-center gap-3.5 lg:ml-0">
+          <div className="flex shrink-0 items-center gap-3.5">
             {/* Grey search pill with page palette */}
-            <div className="relative hidden md:block">
-              <div className="flex w-64 items-center gap-2 rounded-full bg-[#eceef1] py-2 pl-4 pr-3 xl:w-80">
+            <div className="relative hidden lg:block">
+              <div className="flex w-48 items-center gap-2 rounded-full bg-[#eceef1] py-2 pl-4 pr-3 xl:w-64">
                 <input
                   ref={searchRef}
                   value={query}
@@ -132,8 +134,7 @@ export function AppShell({ page, onNavigate, onSignOut, children }: Props) {
                     if (e.key === "Escape") setPaletteOpen(false);
                   }}
                   placeholder="Rechercher Ctrl+Shift+F"
-                  className="w-full border-none bg-transparent text-[13px] text-slate-700 outline-none"
-                  style={{ background: "transparent", outline: "none" }}
+                  className="search-pill-input w-full text-[13px] text-slate-700"
                   aria-label="Rechercher une page"
                 />
                 <Search className="h-4 w-4 shrink-0 text-slate-500" />
@@ -184,7 +185,7 @@ export function AppShell({ page, onNavigate, onSignOut, children }: Props) {
             </button>
 
             {/* Avatar stack (photos in the reference → gradient initials here) */}
-            <div className="hidden items-center sm:flex" title="Yasmine Ramadan — Comptable">
+            <div className="hidden items-center xl:flex" title="Yasmine Ramadan — Comptable">
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-amber-300 to-rose-400 text-xs font-bold text-white ring-2 ring-white">S</span>
               <span className="-ml-2.5 flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-sky-400 to-indigo-500 text-xs font-bold text-white ring-2 ring-white">M</span>
               <span className="-ml-2.5 flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-emerald-300 to-teal-500 text-xs font-bold text-white ring-2 ring-white">A</span>

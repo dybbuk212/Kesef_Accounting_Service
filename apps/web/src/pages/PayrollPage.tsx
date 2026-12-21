@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, CircleCheck, Download, Lock, Printer, Search, ShoppingBag, Trash2 } from "lucide-react";
 import {
-  PRIMES_CATALOG, buildPayrollJournalLines, computePayroll,
+  PRIMES_CATALOG, buildPayrollJournalLines, computeEtat9421, computePayroll,
   type PayrollPrimeCatalogEntry, type PayrollPrimeInput,
 } from "@kessef/ma-payroll";
 import { DEMO_ORG, type DemoEntry } from "../lib/demo-data";
@@ -89,6 +89,40 @@ export function PayrollPage({ onPosted, onNavigate }: Props) {
     [salaireBaseCentimes, addedPrimes, employee.nbEnfants, employee.dateEmbauche, creditLogementMensuel, retraiteComplementaire],
   );
 
+  const etat9421 = useMemo(
+    () => computeEtat9421({
+      salaireBaseCentimes,
+      primes: addedPrimes,
+      nbEnfants: Number(employee.nbEnfants) || 0,
+      dateEmbauche: employee.dateEmbauche || undefined,
+      creditLogementMensuelCentimes: toCentimes(creditLogementMensuel),
+      retraiteComplementaireCentimes: toCentimes(retraiteComplementaire),
+    }),
+    [salaireBaseCentimes, addedPrimes, employee.nbEnfants, employee.dateEmbauche, creditLogementMensuel, retraiteComplementaire],
+  );
+
+  const downloadPdf = async () => {
+    const { generatePayrollPdf } = await import("../lib/payroll-pdf");
+    generatePayrollPdf({
+      company,
+      employee: {
+        fullName: employeeFullName,
+        matricule: employee.matricule,
+        dateEmbauche: employee.dateEmbauche,
+        cnssSalarie: employee.cnssSalarie,
+        cadre: employee.cadre,
+        situationFamiliale: employee.situationFamiliale,
+        nbEnfants: Number(employee.nbEnfants) || 0,
+      },
+      moisLabel,
+      moisPaiement: company.moisPaiement,
+      salaireBaseCentimes,
+      primes: addedPrimes,
+      result,
+      etat9421,
+    });
+  };
+
   const primeSuggestions = useMemo(() => {
     const q = primeQuery.trim().toLowerCase();
     const pool = q ? PRIMES_CATALOG.filter((p) => p.name.toLowerCase().includes(q)) : PRIMES_CATALOG.slice(0, 8);
@@ -142,7 +176,11 @@ export function PayrollPage({ onPosted, onNavigate }: Props) {
           <>
             <button type="button" onClick={() => window.print()}
               className="flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50">
-              <Printer className="h-4 w-4" /> Imprimer / PDF
+              <Printer className="h-4 w-4" /> Imprimer
+            </button>
+            <button type="button" onClick={downloadPdf}
+              className="flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50">
+              <Download className="h-4 w-4" /> PDF bulletin + 9421
             </button>
             <button type="button" onClick={postToJournal} disabled={postedConfirmation !== null}
               className="flex items-center gap-1.5 rounded-full bg-[#8fe14a] px-5 py-2.5 text-sm font-bold text-slate-900 shadow-[0_4px_16px_rgba(120,200,40,0.35)] transition hover:brightness-95 disabled:opacity-60">
@@ -345,11 +383,12 @@ export function PayrollPage({ onPosted, onNavigate }: Props) {
                   icon: Lock, label: "Total brut global", value: num(result.brutGlobalCentimes),
                   meta: `Base ${nf0.format(Math.round(salaireBaseCentimes / 100))} + ${nf0.format(Math.round((result.brutGlobalCentimes - salaireBaseCentimes) / 100))}`,
                   visual: (
-                    <span className="flex h-7 items-end gap-[3px]">
-                      {[salaireBaseCentimes, result.primeAncienneteCentimes, ...addedPrimes.map((pr) => pr.amountCentimes)].map((v, i) => (
-                        <span key={i} className="w-[3.5px] rounded-full bg-slate-700" style={{ height: `${Math.max(16, Math.min(100, (v / Math.max(result.brutGlobalCentimes, 1)) * 240))}%` }} />
-                      ))}
-                    </span>
+                    <svg viewBox="0 0 70 28" className="h-7" aria-hidden="true">
+                      {[salaireBaseCentimes, result.primeAncienneteCentimes, ...addedPrimes.map((pr) => pr.amountCentimes)].map((v, i) => {
+                        const h = Math.max(4, Math.min(24, (v / Math.max(result.brutGlobalCentimes, 1)) * 100));
+                        return <rect key={i} x={i * 7} y={28 - h} width="3.5" height={h} rx="1.75" fill="#334155" />;
+                      })}
+                    </svg>
                   ),
                 },
                 {
@@ -485,6 +524,12 @@ export function PayrollPage({ onPosted, onNavigate }: Props) {
                     <p className="font-semibold text-slate-800">4 · Déductions</p>
                     <p className="mt-0.5 text-slate-500">
                       Frais pro. {mad(result.fraisProCentimes)} · Charges de famille {mad(result.deductionFamilialeCentimes)} · RNI {mad(result.rniMensuelCentimes)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="font-semibold text-slate-800">5 · État 9421</p>
+                    <p className="mt-0.5 text-slate-500">
+                      Brut (1) {mad(etat9421.col1MontantBrutCentimes)} · Exonérés (4) {mad(etat9421.col4ElementsExoneresCentimes)} · RBI (5) {mad(etat9421.col5RevenuBrutImposableCentimes)} · RNI (11) {mad(etat9421.col11RevenuNetImposableCentimes)} · IR prélevé {mad(etat9421.irPreleveCentimes)}
                     </p>
                   </div>
                 </div>

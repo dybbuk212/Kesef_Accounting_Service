@@ -50,13 +50,15 @@ function WaveSpark() {
 
 /** Mini bar sparkline (KPI 1 in the reference). */
 function BarSpark({ values }: { values: number[] }) {
-  const max = Math.max(...values, 1);
+  const max = Math.max(...values.map((v) => Math.abs(v)), 1);
+  const w = Math.max(values.length * 7, 28);
   return (
-    <div className="flex h-7 items-end gap-[3px]" aria-hidden="true">
-      {values.map((v, i) => (
-        <span key={i} className="w-[3.5px] rounded-full bg-slate-700" style={{ height: `${Math.max(12, (v / max) * 100)}%` }} />
-      ))}
-    </div>
+    <svg viewBox={`0 0 ${w} 28`} className="h-7" aria-hidden="true">
+      {values.map((v, i) => {
+        const h = Math.max(4, (Math.abs(v) / max) * 24);
+        return <rect key={i} x={i * 7} y={28 - h} width="3.5" height={h} rx="1.75" fill="#334155" />;
+      })}
+    </svg>
   );
 }
 
@@ -224,9 +226,10 @@ export function DashboardPage({ entries, onNavigate }: Props) {
                   <span className="text-[13px] text-slate-600">Progression</span>
                   <span className="text-[13px] font-semibold">{stats.pctValidated}%</span>
                 </div>
-                <div className="mt-1.5 h-[3px] w-full overflow-hidden rounded-full bg-slate-900/10">
-                  <div className="h-full rounded-full bg-[#a3e635]" style={{ width: `${stats.pctValidated}%` }} />
-                </div>
+                <svg viewBox="0 0 100 3" preserveAspectRatio="none" className="mt-1.5 h-[3px] w-full" aria-hidden="true">
+                  <rect width="100" height="3" rx="1.5" fill="#0f172a" opacity="0.1" />
+                  <rect width={stats.pctValidated} height="3" rx="1.5" fill="#a3e635" />
+                </svg>
               </div>
             </div>
 

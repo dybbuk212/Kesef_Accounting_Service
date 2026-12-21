@@ -35,13 +35,15 @@ export function ledgerBankLines(entries: DemoEntry[], glAccountCode = "5141"): L
 
 /** Mini bar sparkline (KPI card 1). */
 function BarSpark({ values }: { values: number[] }) {
-  const max = Math.max(...values.map(Math.abs), 1);
+  const max = Math.max(...values.map((v) => Math.abs(v)), 1);
+  const w = Math.max(values.length * 7, 28);
   return (
-    <div className="flex h-7 items-end gap-[3px]" aria-hidden="true">
-      {values.map((v, i) => (
-        <span key={i} className="w-[3.5px] rounded-full bg-slate-700" style={{ height: `${Math.max(14, (Math.abs(v) / max) * 100)}%` }} />
-      ))}
-    </div>
+    <svg viewBox={`0 0 ${w} 28`} className="h-7" aria-hidden="true">
+      {values.map((v, i) => {
+        const h = Math.max(4, (Math.abs(v) / max) * 24);
+        return <rect key={i} x={i * 7} y={28 - h} width="3.5" height={h} rx="1.75" fill="#334155" />;
+      })}
+    </svg>
   );
 }
 
@@ -235,7 +237,7 @@ export function BankReconciliationPage({ entries, bankLines, onConfirmMatch, onU
                           <span>
                             <span className="block font-mono text-xs font-semibold">{ledger.pieceNumber}</span>
                             <span className="mt-1 flex items-center gap-2">
-                              <span className="h-2 w-16 overflow-hidden rounded-full bg-slate-900/15"><span className="block h-full bg-slate-900" style={{ width: `${best.score}%` }} /></span>
+                              <svg viewBox="0 0 64 8" className="h-2 w-16" aria-hidden="true"><rect width="64" height="8" rx="4" fill="#0f172a" opacity="0.15" /><rect width={Math.round(best.score * 0.64)} height="8" rx="4" fill="#0f172a" /></svg>
                               <span className="font-mono text-xs font-semibold">{best.score}%</span>
                             </span>
                           </span>

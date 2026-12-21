@@ -196,11 +196,12 @@ export function BalancePage({ entries }: { entries: DemoEntry[] }) {
     {
       icon: Lock, label: "Totaux Débit / Crédit", value: fmt(td), meta: "MAD",
       visual: (
-        <span className="flex h-7 items-end gap-[3px]">
-          {balances.map((b) => (
-            <span key={b.code} className="w-[3.5px] rounded-full bg-slate-700" style={{ height: `${Math.max(14, Math.min(100, (b.debitCentimes / Math.max(td, 1)) * 700))}%` }} />
-          ))}
-        </span>
+        <svg viewBox={`0 0 ${Math.max(balances.length * 7, 28)} 28`} className="h-7" aria-hidden="true">
+          {balances.map((b, i) => {
+            const h = Math.max(4, Math.min(24, (b.debitCentimes / Math.max(td, 1)) * 170));
+            return <rect key={b.code} x={i * 7} y={28 - h} width="3.5" height={h} rx="1.75" fill="#334155" />;
+          })}
+        </svg>
       ),
     },
     {

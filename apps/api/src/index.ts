@@ -36,7 +36,7 @@ base.use("*", async (c, next) => {
 // Strict allowlist CORS: Access-Control-Allow-Origin is set ONLY when the
 // request Origin is listed in ALLOWED_ORIGINS — never reflected otherwise.
 base.use("/api/*", async (c, next) => {
-  const allowed = (c.env.ALLOWED_ORIGINS || "http://localhost:5173")
+  const allowed = (c.env.ALLOWED_ORIGINS || "https://kessef-web.pages.dev")
     .split(",")
     .map((s: string) => s.trim())
     .filter(Boolean);
