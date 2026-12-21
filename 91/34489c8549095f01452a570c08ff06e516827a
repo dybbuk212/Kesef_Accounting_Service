@@ -1,0 +1,56 @@
+apps/api/src/index.ts
+  h_3821ba613e4c4a 39
+apps/api/wrangler.toml
+  h_3821ba613e4c4a 12
+apps/web/index.html
+  h_3821ba613e4c4a 9
+apps/web/package.json
+  h_3821ba613e4c4a 19
+apps/web/public/_headers
+  h_3821ba613e4c4a 5
+apps/web/public/theme-init.js
+  h_3821ba613e4c4a 1-8
+apps/web/src/components/layout/AppShell.tsx
+  h_3821ba613e4c4a 86,88,96,98,120,122,124-125,137,188
+apps/web/src/index.css
+  h_3821ba613e4c4a 43-45
+apps/web/src/lib/payroll-pdf.ts
+  h_3821ba613e4c4a 1-207
+apps/web/src/pages/BalancePage.tsx
+  h_3821ba613e4c4a 199-204
+apps/web/src/pages/BankReconciliationPage.tsx
+  h_3821ba613e4c4a 38-39,41-46,240
+apps/web/src/pages/DashboardPage.tsx
+  h_3821ba613e4c4a 53-54,56-61,229-232
+apps/web/src/pages/GrandLivrePage.tsx
+  h_3821ba613e4c4a 10-11,13-18
+apps/web/src/pages/PayrollPage.tsx
+  h_3821ba613e4c4a 4,92-125,179-183,386-391,529-534
+packages/ma-cgnc/src/index.ts
+  h_3821ba613e4c4a 10
+packages/ma-cgnc/src/validations.ts
+  h_3821ba613e4c4a 1-169
+packages/ma-cgnc/test/validations.test.ts
+  h_3821ba613e4c4a 1-87
+packages/ma-payroll/src/etat9421.ts
+  h_3821ba613e4c4a 1-78
+packages/ma-payroll/src/index.ts
+  h_3821ba613e4c4a 3
+packages/ma-payroll/test/etat9421.test.ts
+  h_3821ba613e4c4a 1-54
+pnpm-lock.yaml
+  h_3821ba613e4c4a 87-89,162-165,828-833,842-844,921-924,951-954,978-980,993-995,1022-1024,1188-1190,1200-1202,1269-1272,1285-1287,1302-1304,1515-1517,1528-1530,1545-1547,1567-1573,1617-1620,1634-1637,1649-1651,1711-1713,1868-1869,2333-2337,2346-2348,2429-2431,2462-2473,2503-2505,2515-2519,2535-2539,2642-2647,2652-2653,2733-2738,2749-2750,2764-2774,2935-2936,2943-2945,2958-2962,2990-2995,3070-3072,3085-3087,3100-3104,3161-3165
+sql/console/07-validations.sql
+  h_3821ba613e4c4a 1-64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9134489c8549095f01452a570c08ff06e516827a",
+  "prompts": {},
+  "humans": {
+    "h_3821ba613e4c4a": {
+      "author": "dybbuk <jkharchafi@outlook.com>"
+    }
+  }
+}
