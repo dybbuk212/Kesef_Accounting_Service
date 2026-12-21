@@ -42,6 +42,37 @@ export function getActiveOrgId(): string | null {
   return activeOrgId;
 }
 
+export type OrgSummary = {
+  id: string;
+  slug?: string;
+  legalName: string;
+  legalForm?: string;
+  ice?: string;
+  status?: string;
+};
+export type MeResponse = {
+  user: ApiUser;
+  activeOrgId: string | null;
+  memberships: Array<{ role: string; organization: OrgSummary }>;
+};
+
+export type CreateOrgPayload = {
+  slug: string;
+  legalName: string;
+  legalForm: "SARL" | "SARL_AU" | "SA" | "SNC" | "AUTO_ENTREPRENEUR" | "OTHER";
+  ice: string;
+  identifiantFiscal: string;
+  d1BindingName?: string;
+  rcCity?: string;
+};
+
+type OrgRequiredListener = () => void;
+const orgRequiredListeners = new Set<OrgRequiredListener>();
+export function onOrgRequired(listener: OrgRequiredListener): () => void {
+  orgRequiredListeners.add(listener);
+  return () => { orgRequiredListeners.delete(listener); };
+}
+
 export async function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers);
   if (!headers.has("Content-Type") && init.body !== undefined) {
@@ -49,7 +80,18 @@ export async function apiFetch(path: string, init: RequestInit = {}): Promise<Re
   }
   const currentOrgId = getActiveOrgId();
   if (currentOrgId) headers.set("X-Kessef-Org-Id", currentOrgId);
-  return fetch(`${API_BASE_URL}${path}`, { ...init, headers, credentials: "include" });
+  const res = await fetch(`${API_BASE_URL}${path}`, { ...init, headers, credentials: "include" });
+  if ((res.status === 400 || res.status === 403) && !path.startsWith("/api/auth") && !path.startsWith("/api/orgs")) {
+    try {
+      const cloned = (await res.clone().json()) as { code?: string };
+      if (cloned.code === "ORG_REQUIRED" || cloned.code === "ORG_ACCESS_DENIED") {
+        for (const cb of orgRequiredListeners) cb();
+      }
+    } catch {
+      /* ignore non-JSON error responses */
+    }
+  }
+  return res;
 }
 
 export type LedgerApiError = {
@@ -163,11 +205,6 @@ export const hasRealApi = API_BASE_URL.length > 0;
 
 export type ApiUser = { id: string; email: string; fullName: string; locale?: string };
 export type AuthResponse = { user: ApiUser; token?: string };
-export type MeResponse = {
-  user: ApiUser;
-  activeOrgId: string | null;
-  memberships: Array<{ role: string; organization: { id: string; legalName: string } }>;
-};
 
 export async function apiJson<T>(path: string, init: RequestInit = {}): Promise<T> {
   const res = await apiFetch(path, init);
@@ -196,4 +233,18 @@ export function apiLogout(): Promise<Response> {
 
 export function apiSwitchOrg(orgId: string): Promise<unknown> {
   return apiJson("/api/auth/switch-org", { method: "POST", body: JSON.stringify({ orgId }) });
+}
+
+export function apiListOrgs(): Promise<{ items: MeResponse["memberships"] }> {
+  return apiJson<{ items: MeResponse["memberships"] }>("/api/orgs");
+}
+
+export function apiCreateOrg(payload: CreateOrgPayload): Promise<{ id: string; slug: string; legalName: string; d1BindingName: string }> {
+  return apiJson("/api/orgs", {
+    method: "POST",
+    body: JSON.stringify({
+      ...payload,
+      d1BindingName: payload.d1BindingName || "TENANT_DB_001",
+    }),
+  });
 }

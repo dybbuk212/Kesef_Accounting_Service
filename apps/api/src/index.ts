@@ -61,9 +61,11 @@ base.use("/api/*", async (c, next) => {
   await next();
 });
 
-// Control-plane routes: auth only (no tenant DB needed)
+// Control-plane routes: auth only (no tenant DB needed).
+// /api/memberships aliases orgsRoute securely (authenticated via requireAuth — no arbitrary user_id query param).
 base.route("/api/auth", authRoute);
 base.route("/api/orgs", orgsRoute);
+base.route("/api/memberships", orgsRoute);
 
 const tenantApiLimit = rateLimit({ limit: 120, windowMs: 60_000, keyPrefix: "tenant", perOrg: true });
 

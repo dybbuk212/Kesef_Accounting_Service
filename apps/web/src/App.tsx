@@ -13,10 +13,11 @@ import { BilanPage } from "./pages/BilanPage";
 import { LiassePage } from "./pages/LiassePage";
 import { InvoicesPage } from "./pages/InvoicesPage";
 import { TreasuryPage } from "./pages/TreasuryPage";
+import { SelectOrgPage } from "./pages/SelectOrgPage";
 import { DEMO_BANK_LINES, DEMO_ENTRIES, type DemoBankLine, type DemoEntry } from "./lib/demo-data";
 import { formatLettrageCode, formatPieceNumber, parsePieceNumber } from "@kessef/ledger-engine";
 import {
-  apiJson, apiLogout, apiMe, apiSwitchOrg, hasRealApi, setActiveOrgId,
+  apiJson, apiLogout, apiMe, apiSwitchOrg, hasRealApi, onOrgRequired, setActiveOrgId,
   type MeResponse,
 } from "./lib/api-client";
 
@@ -88,6 +89,9 @@ export default function App() {
   const [orgReady, setOrgReady] = useState(!hasRealApi);
   const [activeOrgId, setActiveOrgIdState] = useState<string | null>(null);
   const [memberships, setMemberships] = useState<MeResponse["memberships"]>([]);
+  const [showSelectOrg, setShowSelectOrg] = useState(
+    () => typeof window !== "undefined" && window.location.pathname.replace(/\/+$/, "") === "/select-org",
+  );
   const [syncError, setSyncError] = useState<string | null>(null);
   const [page, setPageState] = useState<PageKey>(readInitialPage);
   const [entries, setEntries] = useState<DemoEntry[]>(hasRealApi ? [] : DEMO_ENTRIES);
@@ -104,9 +108,22 @@ export default function App() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const onPop = () => setPageState(readInitialPage());
+    const onPop = () => {
+      const cleaned = window.location.pathname.replace(/\/+$/, "") || "/";
+      if (cleaned === "/select-org") {
+        setShowSelectOrg(true);
+      } else {
+        setShowSelectOrg(false);
+        setPageState(readInitialPage());
+      }
+    };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  useEffect(() => {
+    if (!hasRealApi) return;
+    return onOrgRequired(() => setShowSelectOrg(true));
   }, []);
   const [bankLines, setBankLines] = useState<DemoBankLine[]>(DEMO_BANK_LINES);
   const lettrageSeqRef = useRef(1);
@@ -162,10 +179,27 @@ export default function App() {
     } else {
       setActiveOrgId(null);
       setActiveOrgIdState(null);
+      setShowSelectOrg(true);
       setSyncError("Aucune organisation active associée à ce compte. Créez ou sélectionnez une organisation.");
     }
     setOrgReady(true);
   }, [hydrate]);
+
+  const handleOpenSelectOrg = useCallback(() => {
+    setShowSelectOrg(true);
+    if (typeof window !== "undefined" && window.location.pathname !== "/select-org") {
+      window.history.pushState({}, "", "/select-org");
+    }
+  }, []);
+
+  const handleOrgSelected = useCallback(async (_orgId: string) => {
+    const me = await apiMe();
+    await enterWithSession(me);
+    setShowSelectOrg(false);
+    if (typeof window !== "undefined" && window.location.pathname === "/select-org") {
+      window.history.pushState({}, "", PAGE_TO_PATH[page] ?? "/");
+    }
+  }, [enterWithSession, page]);
 
   const handleSwitchOrg = useCallback(async (orgId: string) => {
     setActiveOrgId(orgId);
@@ -229,6 +263,7 @@ export default function App() {
     setActiveOrgId(null);
     setActiveOrgIdState(null);
     setMemberships([]);
+    setShowSelectOrg(false);
     setOrgReady(!hasRealApi);
     setSyncError(null);
     setUser(null);
@@ -350,6 +385,24 @@ export default function App() {
 
   if (!user) return <LoginPage onLogin={handleLogin} realMode={hasRealApi} />;
 
+  if (hasRealApi && (showSelectOrg || (!activeOrgId && orgReady))) {
+    return (
+      <SelectOrgPage
+        userName={user}
+        memberships={memberships}
+        activeOrgId={activeOrgId}
+        onSelected={handleOrgSelected}
+        onSignOut={signOut}
+        onCancel={activeOrgId ? () => {
+          setShowSelectOrg(false);
+          if (typeof window !== "undefined" && window.location.pathname === "/select-org") {
+            window.history.pushState({}, "", PAGE_TO_PATH[page] ?? "/");
+          }
+        } : undefined}
+      />
+    );
+  }
+
   const activeMembership = memberships.find((m) => m.organization.id === activeOrgId) ?? memberships[0] ?? null;
   const activeOrgName = activeMembership?.organization.legalName ?? null;
 
@@ -362,6 +415,7 @@ export default function App() {
       activeOrgName={activeOrgName}
       memberships={memberships}
       onSwitchOrg={hasRealApi ? (id) => void handleSwitchOrg(id) : undefined}
+      onManageOrgs={hasRealApi ? handleOpenSelectOrg : undefined}
     >
       {syncError && (
         <div className="no-print mb-3 flex items-start justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">

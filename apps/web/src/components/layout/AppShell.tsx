@@ -72,6 +72,7 @@ type Props = {
   activeOrgName?: string | null;
   memberships?: OrgMembership[];
   onSwitchOrg?: (orgId: string) => void;
+  onManageOrgs?: () => void;
   children: ReactNode;
 };
 
@@ -83,6 +84,7 @@ export function AppShell({
   activeOrgName,
   memberships = [],
   onSwitchOrg,
+  onManageOrgs,
   children,
 }: Props) {
   const { theme, toggle } = useTheme();
@@ -155,19 +157,32 @@ export function AppShell({
 
           <div className="flex shrink-0 items-center gap-3.5">
             {memberships.length > 0 && onSwitchOrg && (
-              <select
-                value={activeOrgId ?? memberships[0]?.organization.id ?? ""}
-                onChange={(e) => onSwitchOrg(e.target.value)}
-                aria-label="Organisation active"
-                title={activeOrgName ? `Organisation active : ${activeOrgName}` : "Sélectionner une organisation"}
-                className="hidden max-w-[165px] truncate rounded-full border border-slate-200/80 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm md:block"
-              >
-                {memberships.map((m) => (
-                  <option key={m.organization.id} value={m.organization.id}>
-                    {m.organization.legalName}
-                  </option>
-                ))}
-              </select>
+              <div className="hidden items-center gap-1 md:flex">
+                <select
+                  value={activeOrgId ?? memberships[0]?.organization.id ?? ""}
+                  onChange={(e) => onSwitchOrg(e.target.value)}
+                  aria-label="Organisation active"
+                  title={activeOrgName ? `Organisation active : ${activeOrgName}` : "Sélectionner une organisation"}
+                  className="max-w-[155px] truncate rounded-full border border-slate-200/80 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm"
+                >
+                  {memberships.map((m) => (
+                    <option key={m.organization.id} value={m.organization.id}>
+                      {m.organization.legalName}
+                    </option>
+                  ))}
+                </select>
+                {onManageOrgs && (
+                  <button
+                    type="button"
+                    onClick={onManageOrgs}
+                    title="Gérer / créer une organisation"
+                    aria-label="Gérer les organisations"
+                    className="rounded-full border border-slate-200/80 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-600 shadow-sm transition hover:bg-slate-50"
+                  >
+                    +
+                  </button>
+                )}
+              </div>
             )}
             {/* Grey search pill with page palette */}
             <div className="relative hidden lg:block">
