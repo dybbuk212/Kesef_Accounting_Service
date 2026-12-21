@@ -1,0 +1,48 @@
+apps/api/src/index.ts
+  h_3821ba613e4c4a 15-17,28-30,67,69-71,73,80-83
+apps/api/src/routes/exercices.ts
+  h_3821ba613e4c4a 1-74
+apps/api/src/routes/invoices.ts
+  h_3821ba613e4c4a 1-871
+apps/api/src/routes/reports.ts
+  h_3821ba613e4c4a 6,23,25,29-72,102-162,178,182-184,188,190,193-207,271,273,278,280,285-290,292,315-584,612,618-662,668-670,680,691
+apps/api/src/routes/treasury.ts
+  h_3821ba613e4c4a 1-83
+apps/api/test/d1-mock.ts
+  h_3821ba613e4c4a 1-632
+apps/api/test/routes.test.ts
+  h_3821ba613e4c4a 1-414
+apps/web/public/_redirects
+  h_3821ba613e4c4a 1
+apps/web/src/App.tsx
+  h_3821ba613e4c4a 12-15,23-59,89,91-107,314-323,330-331
+apps/web/src/components/layout/AppShell.tsx
+  h_3821ba613e4c4a 4-5,10-22,25,27-28,31-32,34-35,42-43,124,129-130
+apps/web/src/lib/api-client.ts
+  h_3821ba613e4c4a 3-5,15-17,43-63,69-74,79-96,98-99,104-112
+apps/web/src/lib/api-types.ts
+  h_3821ba613e4c4a 1-253
+apps/web/src/lib/demo-data.ts
+  h_3821ba613e4c4a 161-307
+apps/web/src/pages/BilanPage.tsx
+  h_3821ba613e4c4a 1-372
+apps/web/src/pages/InvoicesPage.tsx
+  h_3821ba613e4c4a 1-666
+apps/web/src/pages/LiassePage.tsx
+  h_3821ba613e4c4a 1-571
+apps/web/src/pages/TreasuryPage.tsx
+  h_3821ba613e4c4a 1-324
+sql/console/11-stamp-duty-account.sql
+  h_3821ba613e4c4a 1-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c444e24a18af8a458f2cf0ca5ab98e658468c35f",
+  "prompts": {},
+  "humans": {
+    "h_3821ba613e4c4a": {
+      "author": "dybbuk <jkharchafi@outlook.com>"
+    }
+  }
+}
