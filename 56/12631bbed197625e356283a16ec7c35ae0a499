@@ -1,0 +1,234 @@
+.github/workflows/ci.yml
+  h_3821ba613e4c4a 1-13
+.github/workflows/deploy.yml
+  h_3821ba613e4c4a 1-24
+.gitignore
+  h_3821ba613e4c4a 1-7
+.nvmrc
+  h_3821ba613e4c4a 1
+DEPLOY.md
+  h_3821ba613e4c4a 1-195
+README.md
+  h_3821ba613e4c4a 122-144
+apps/api/package.json
+  h_3821ba613e4c4a 1-30
+apps/api/src/env.ts
+  h_3821ba613e4c4a 1-38
+apps/api/src/index.ts
+  h_3821ba613e4c4a 1-79
+apps/api/src/middleware/auth.ts
+  h_3821ba613e4c4a 1-48
+apps/api/src/middleware/rate-limit.ts
+  h_3821ba613e4c4a 1-28
+apps/api/src/middleware/tenant-router.ts
+  h_3821ba613e4c4a 1-85
+apps/api/src/queues/edi-consumer.ts
+  h_3821ba613e4c4a 1-92
+apps/api/src/queues/import-consumer.ts
+  h_3821ba613e4c4a 1-137
+apps/api/src/routes/accounts.ts
+  h_3821ba613e4c4a 1-23
+apps/api/src/routes/auth.ts
+  h_3821ba613e4c4a 1-104
+apps/api/src/routes/bank.ts
+  h_3821ba613e4c4a 1-228
+apps/api/src/routes/edi.ts
+  h_3821ba613e4c4a 1-53
+apps/api/src/routes/entries.ts
+  h_3821ba613e4c4a 1-313
+apps/api/src/routes/imports.ts
+  h_3821ba613e4c4a 1-75
+apps/api/src/routes/journals.ts
+  h_3821ba613e4c4a 1-33
+apps/api/src/routes/orgs.ts
+  h_3821ba613e4c4a 1-68
+apps/api/src/routes/reports.ts
+  h_3821ba613e4c4a 1-58
+apps/api/tsconfig.json
+  h_3821ba613e4c4a 1-17
+apps/api/wrangler.toml
+  h_3821ba613e4c4a 1-99
+apps/web/index.html
+  h_3821ba613e4c4a 1-13
+apps/web/package.json
+  h_3821ba613e4c4a 1-30
+apps/web/public/favicon.svg
+  h_3821ba613e4c4a 1
+apps/web/src/App.tsx
+  h_3821ba613e4c4a 1-115
+apps/web/src/components/journal-grid/AccountPicker.tsx
+  h_3821ba613e4c4a 1-79
+apps/web/src/components/journal-grid/BalanceFooter.tsx
+  h_3821ba613e4c4a 1-40
+apps/web/src/components/journal-grid/JournalGrid.tsx
+  h_3821ba613e4c4a 1-276
+apps/web/src/components/journal-grid/shortcuts.ts
+  h_3821ba613e4c4a 1-19
+apps/web/src/components/layout/AppShell.tsx
+  h_3821ba613e4c4a 1-95
+apps/web/src/index.css
+  h_3821ba613e4c4a 1-35
+apps/web/src/lib/api-client.ts
+  h_3821ba613e4c4a 1-62
+apps/web/src/lib/demo-data.ts
+  h_3821ba613e4c4a 1-160
+apps/web/src/lib/format-mad.ts
+  h_3821ba613e4c4a 1-8
+apps/web/src/main.tsx
+  h_3821ba613e4c4a 1-10
+apps/web/src/pages/BalancePage.tsx
+  h_3821ba613e4c4a 1-84
+apps/web/src/pages/BankReconciliationPage.tsx
+  h_3821ba613e4c4a 1-254
+apps/web/src/pages/BulkImportPage.tsx
+  h_3821ba613e4c4a 1-202
+apps/web/src/pages/ChartOfAccountsPage.tsx
+  h_3821ba613e4c4a 1-82
+apps/web/src/pages/DashboardPage.tsx
+  h_3821ba613e4c4a 1-88
+apps/web/src/pages/EdiExportsPage.tsx
+  h_3821ba613e4c4a 1-80
+apps/web/src/pages/GrandLivrePage.tsx
+  h_3821ba613e4c4a 1-73
+apps/web/src/pages/JournalEntryPage.tsx
+  h_3821ba613e4c4a 1-73
+apps/web/src/pages/LoginPage.tsx
+  h_3821ba613e4c4a 1-57
+apps/web/src/vite-env.d.ts
+  h_3821ba613e4c4a 1
+apps/web/tsconfig.json
+  h_3821ba613e4c4a 1-34
+apps/web/vite.config.ts
+  h_3821ba613e4c4a 1-26
+files.txt
+  h_3821ba613e4c4a 1-111
+package.json
+  h_3821ba613e4c4a 1-30
+packages/db/drizzle.control.config.ts
+  h_3821ba613e4c4a 1-6
+packages/db/drizzle.tenant.config.ts
+  h_3821ba613e4c4a 1-6
+packages/db/migrations/control/0000_init_control.sql
+  h_3821ba613e4c4a 1-61
+packages/db/migrations/control/0001_import_jobs.sql
+  h_3821ba613e4c4a 1-18
+packages/db/migrations/tenant/0000_init_tenant.sql
+  h_3821ba613e4c4a 1-80
+packages/db/migrations/tenant/0001_balance_triggers.sql
+  h_3821ba613e4c4a 1-41
+packages/db/migrations/tenant/0002_bank_reconciliation.sql
+  h_3821ba613e4c4a 1-33
+packages/db/package.json
+  h_3821ba613e4c4a 1-26
+packages/db/src/control/index.ts
+  h_3821ba613e4c4a 1
+packages/db/src/control/schema.ts
+  h_3821ba613e4c4a 1-96
+packages/db/src/index.ts
+  h_3821ba613e4c4a 1-2
+packages/db/src/tenant/index.ts
+  h_3821ba613e4c4a 1
+packages/db/src/tenant/schema.ts
+  h_3821ba613e4c4a 1-149
+packages/db/tsconfig.json
+  h_3821ba613e4c4a 1-13
+packages/import-engine/package.json
+  h_3821ba613e4c4a 1-20
+packages/import-engine/src/csv.ts
+  h_3821ba613e4c4a 1-67
+packages/import-engine/src/import-rows.ts
+  h_3821ba613e4c4a 1-212
+packages/import-engine/src/index.ts
+  h_3821ba613e4c4a 1-2
+packages/import-engine/test/import-engine.test.ts
+  h_3821ba613e4c4a 1-73
+packages/import-engine/tsconfig.json
+  h_3821ba613e4c4a 1-10
+packages/ledger-engine/package.json
+  h_3821ba613e4c4a 1-20
+packages/ledger-engine/src/balance.ts
+  h_3821ba613e4c4a 1-76
+packages/ledger-engine/src/date-shortcuts.ts
+  h_3821ba613e4c4a 1-99
+packages/ledger-engine/src/entry-validator.ts
+  h_3821ba613e4c4a 1-78
+packages/ledger-engine/src/index.ts
+  h_3821ba613e4c4a 1-6
+packages/ledger-engine/src/lettrage.ts
+  h_3821ba613e4c4a 1-61
+packages/ledger-engine/src/piece-numbering.ts
+  h_3821ba613e4c4a 1-20
+packages/ledger-engine/src/reconciliation.ts
+  h_3821ba613e4c4a 1-175
+packages/ledger-engine/test/entry-validator.test.ts
+  h_3821ba613e4c4a 1-85
+packages/ledger-engine/test/reconciliation.test.ts
+  h_3821ba613e4c4a 1-70
+packages/ledger-engine/tsconfig.json
+  h_3821ba613e4c4a 1-10
+packages/ma-cgnc/package.json
+  h_3821ba613e4c4a 1-17
+packages/ma-cgnc/src/accounts-seed.ts
+  h_3821ba613e4c4a 1-221
+packages/ma-cgnc/src/identifiers.ts
+  h_3821ba613e4c4a 1-41
+packages/ma-cgnc/src/index.ts
+  h_3821ba613e4c4a 1-4
+packages/ma-cgnc/src/statements-map.ts
+  h_3821ba613e4c4a 1-112
+packages/ma-cgnc/src/vat-rates.ts
+  h_3821ba613e4c4a 1-42
+packages/ma-cgnc/test/cgnc.test.ts
+  h_3821ba613e4c4a 1-65
+packages/ma-cgnc/tsconfig.json
+  h_3821ba613e4c4a 1-10
+packages/ma-edi/package.json
+  h_3821ba613e4c4a 1-17
+packages/ma-edi/src/index.ts
+  h_3821ba613e4c4a 1-4
+packages/ma-edi/src/period.ts
+  h_3821ba613e4c4a 1-47
+packages/ma-edi/src/simpl-is.ts
+  h_3821ba613e4c4a 1-56
+packages/ma-edi/src/simpl-tva.ts
+  h_3821ba613e4c4a 1-62
+packages/ma-edi/src/xml-escape.ts
+  h_3821ba613e4c4a 1-16
+packages/ma-edi/test/edi.test.ts
+  h_3821ba613e4c4a 1-43
+packages/ma-edi/tsconfig.json
+  h_3821ba613e4c4a 1-10
+packages/ui/package.json
+  h_3821ba613e4c4a 1-26
+packages/ui/src/Button.tsx
+  h_3821ba613e4c4a 1-15
+packages/ui/src/Input.tsx
+  h_3821ba613e4c4a 1-10
+packages/ui/src/index.ts
+  h_3821ba613e4c4a 1-2
+packages/ui/tsconfig.json
+  h_3821ba613e4c4a 1-15
+pnpm-lock.yaml
+  h_3821ba613e4c4a 1-3882
+pnpm-workspace.yaml
+  h_3821ba613e4c4a 1-3
+scripts/migrate-tenants.ts
+  h_3821ba613e4c4a 1-52
+scripts/provision-tenant-d1.ts
+  h_3821ba613e4c4a 1-167
+tsconfig.base.json
+  h_3821ba613e4c4a 1-24
+turbo.json
+  h_3821ba613e4c4a 1-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5612631bbed197625e356283a16ec7c35ae0a499",
+  "prompts": {},
+  "humans": {
+    "h_3821ba613e4c4a": {
+      "author": "dybbuk <jkharchafi@outlook.com>"
+    }
+  }
+}
