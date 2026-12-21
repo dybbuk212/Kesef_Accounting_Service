@@ -49,6 +49,11 @@ export const ledgerApi = {
     apiFetch("/api/ledger/entries", { method: "POST", body: JSON.stringify(payload) }),
   listEntries: (qs = "") => apiFetch(`/api/ledger/entries${qs}`),
   balance: (qs = "") => apiFetch(`/api/ledger/reports/balance${qs}`),
+  bilan: (qs = "") => apiFetch(`/api/ledger/reports/bilan${qs}`),
+  liasse: (qs = "") => apiFetch(`/api/ledger/reports/liasse${qs}`),
+  liasse20: (qs = "") => apiFetch(`/api/ledger/reports/liasse20${qs}`),
+  calculateAmortissements: (payload: unknown) =>
+    apiFetch("/api/ledger/reports/amortissements/calculate", { method: "POST", body: JSON.stringify(payload) }),
   accounts: () => apiFetch("/api/ledger/accounts"),
   journals: () => apiFetch("/api/ledger/journals"),
   bankAccounts: () => apiFetch("/api/ledger/bank/accounts"),

@@ -28,7 +28,9 @@ apps/api/tsconfig.json
 apps/api/wrangler.toml
 apps/web/index.html
 apps/web/package.json
+apps/web/public/_headers
 apps/web/public/favicon.svg
+apps/web/public/logo.png
 apps/web/src/App.tsx
 apps/web/src/components/journal-grid/AccountPicker.tsx
 apps/web/src/components/journal-grid/BalanceFooter.tsx
@@ -39,6 +41,7 @@ apps/web/src/index.css
 apps/web/src/lib/api-client.ts
 apps/web/src/lib/demo-data.ts
 apps/web/src/lib/format-mad.ts
+apps/web/src/lib/theme.ts
 apps/web/src/main.tsx
 apps/web/src/pages/BalancePage.tsx
 apps/web/src/pages/BankReconciliationPage.tsx
@@ -87,11 +90,18 @@ packages/ledger-engine/test/reconciliation.test.ts
 packages/ledger-engine/tsconfig.json
 packages/ma-cgnc/package.json
 packages/ma-cgnc/src/accounts-seed.ts
+packages/ma-cgnc/src/amortissement.ts
+packages/ma-cgnc/src/bilan.ts
 packages/ma-cgnc/src/identifiers.ts
 packages/ma-cgnc/src/index.ts
+packages/ma-cgnc/src/liasse.ts
+packages/ma-cgnc/src/liasse20.ts
 packages/ma-cgnc/src/statements-map.ts
 packages/ma-cgnc/src/vat-rates.ts
+packages/ma-cgnc/test/bilan-amortissement.test.ts
 packages/ma-cgnc/test/cgnc.test.ts
+packages/ma-cgnc/test/liasse.test.ts
+packages/ma-cgnc/test/liasse20.test.ts
 packages/ma-cgnc/tsconfig.json
 packages/ma-edi/package.json
 packages/ma-edi/src/index.ts

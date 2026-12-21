@@ -1,7 +1,5 @@
 import { Hono } from "hono";
-import { cors } from "hono/cors";
 import { logger } from "hono/logger";
-import { secureHeaders } from "hono/secure-headers";
 import type { AppEnv } from "./env";
 import { requireAuth } from "./middleware/auth";
 import { resolveTenant } from "./middleware/tenant-router";
@@ -20,25 +18,40 @@ import { handleImportQueue, type ImportQueueMessage } from "./queues/import-cons
 const base = new Hono<AppEnv>();
 
 base.use("*", logger());
-base.use("*", secureHeaders());
+// Security headers on EVERY response — CSP, anti-clickjacking, HSTS, nosniff,
+// referrer/permissions policy. API/JSON bodies are never cached.
+base.use("*", async (c, next) => {
+  await next();
+  c.header("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; base-uri 'none'");
+  c.header("X-Frame-Options", "DENY");
+  c.header("X-Content-Type-Options", "nosniff");
+  c.header("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  c.header("Referrer-Policy", "no-referrer");
+  c.header("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
+  c.header("Cross-Origin-Resource-Policy", "cross-origin");
+  c.header("Cross-Origin-Opener-Policy", "same-origin");
+  if (c.req.path.startsWith("/api/")) c.header("Cache-Control", "no-store");
+});
 
-base.use(
-  "/api/*",
-  cors({
-    origin: (origin, c) => {
-      const allowed = (c.env.ALLOWED_ORIGINS || "http://localhost:5173")
-        .split(",")
-        .map((s: string) => s.trim())
-        .filter(Boolean);
-      if (!origin) return allowed[0] ?? "";
-      return allowed.includes(origin) ? origin : "";
-    },
-    allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowHeaders: ["Content-Type", "Authorization", "X-Kessef-Org-Id"],
-    credentials: true,
-    maxAge: 600,
-  }),
-);
+// Strict allowlist CORS: Access-Control-Allow-Origin is set ONLY when the
+// request Origin is listed in ALLOWED_ORIGINS — never reflected otherwise.
+base.use("/api/*", async (c, next) => {
+  const allowed = (c.env.ALLOWED_ORIGINS || "http://localhost:5173")
+    .split(",")
+    .map((s: string) => s.trim())
+    .filter(Boolean);
+  const origin = c.req.header("Origin");
+  if (origin && allowed.includes(origin)) {
+    c.header("Access-Control-Allow-Origin", origin);
+    c.header("Access-Control-Allow-Credentials", "true");
+    c.header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
+    c.header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Kessef-Org-Id");
+    c.header("Access-Control-Max-Age", "600");
+    c.header("Vary", "Origin");
+  }
+  if (c.req.method === "OPTIONS") return c.body(null, 204);
+  await next();
+});
 
 // Control-plane routes: auth only (no tenant DB needed)
 base.route("/api/auth", authRoute);

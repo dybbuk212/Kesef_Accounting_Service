@@ -98,7 +98,7 @@ export default function App() {
   if (!user) return <LoginPage onLogin={setUser} />;
 
   return (
-    <AppShell page={page} onNavigate={setPage}>
+    <AppShell page={page} onNavigate={setPage} onSignOut={() => setUser(null)}>
       {page === "dashboard" && <DashboardPage entries={entries} onNavigate={setPage} />}
       {page === "journal" && <JournalEntryPage entries={entries} onPosted={addEntry} onReverse={reverseEntry} />}
       {page === "banque" && (

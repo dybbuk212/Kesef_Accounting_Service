@@ -3,6 +3,7 @@ account_id = "99bee5e49f17b463a11027813ef71b80"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat"]
+preview_urls = false
 
 [observability]
 enabled = true
