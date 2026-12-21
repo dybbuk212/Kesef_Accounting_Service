@@ -1,0 +1,14 @@
+apps/api/wrangler.toml
+  h_3821ba613e4c4a 1,11,35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "71595a14b47ad482cc9ed7b7178a4d74cfe6749e",
+  "prompts": {},
+  "humans": {
+    "h_3821ba613e4c4a": {
+      "author": "dybbuk <jkharchafi@outlook.com>"
+    }
+  }
+}
