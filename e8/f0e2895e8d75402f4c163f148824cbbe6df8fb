@@ -1,0 +1,38 @@
+apps/api/src/env.ts
+  h_3821ba613e4c4a 12
+apps/api/src/index.ts
+  h_3821ba613e4c4a 62-63,71
+apps/api/src/routes/auth.ts
+  h_3821ba613e4c4a 37-46,49-50
+apps/api/src/routes/entries.ts
+  h_3821ba613e4c4a 2,45,98-112
+apps/api/src/routes/reports.ts
+  h_3821ba613e4c4a 5,17,19,225-272
+apps/api/wrangler.toml
+  h_3821ba613e4c4a 12
+apps/web/.env.production
+  h_3821ba613e4c4a 1-4
+apps/web/public/_headers
+  h_3821ba613e4c4a 5
+apps/web/src/App.tsx
+  h_3821ba613e4c4a 1,14-17,20-30,32-43,46-47,49,52-128,162-196,233-244,247-253
+apps/web/src/lib/api-client.ts
+  h_3821ba613e4c4a 68-112
+apps/web/src/pages/LoginPage.tsx
+  h_3821ba613e4c4a 5,13-14,16-19,22-37,74,81,83,100,104-112,115-134
+sql/console/10-cash-triggers-fix.sql
+  h_3821ba613e4c4a 1-71
+sql/kessef-full-setup.sql
+  h_3821ba613e4c4a 1032-1105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e8f0e2895e8d75402f4c163f148824cbbe6df8fb",
+  "prompts": {},
+  "humans": {
+    "h_3821ba613e4c4a": {
+      "author": "dybbuk <jkharchafi@outlook.com>"
+    }
+  }
+}
