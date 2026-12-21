@@ -12,18 +12,51 @@ type CachedTenantRoute = {
 
 /**
  * Resolve the active company on every request:
- * X-Kessef-Org-Id header (or session.activeOrgId) -> membership check in CONTROL_DB
- * -> KV cache (5 min) -> bind c.env[<d1BindingName>] as the tenant ledger DB.
+ * X-Kessef-Org-Id / X-Org-Id header (or session.activeOrgId, or the user's
+ * first active membership in CONTROL_DB) -> membership check -> KV cache (5 min)
+ * -> bind c.env[<d1BindingName>] as the tenant ledger DB.
  */
 export const resolveTenant = createMiddleware<AppEnv>(async (c, next) => {
   const userId = c.get("userId");
-  const orgId = c.get("activeOrgId");
+  let orgId = c.get("activeOrgId");
 
+  // If neither header nor session carries an active org yet (e.g. fresh cookie
+  // session right after registration/login), resolve the user's first active membership.
   if (!orgId) {
-    return c.json(
-      { code: "ORG_REQUIRED", message: "Select an active organization or send the X-Kessef-Org-Id header." },
-      400,
-    );
+    const controlDb = drizzle(c.env.CONTROL_DB);
+    const [first] = await controlDb
+      .select({
+        orgId: memberships.orgId,
+        d1BindingName: organizations.d1BindingName,
+        status: organizations.status,
+        role: memberships.role,
+      })
+      .from(memberships)
+      .innerJoin(organizations, eq(memberships.orgId, organizations.id))
+      .where(and(eq(memberships.userId, userId), eq(organizations.status, "active")))
+      .limit(1);
+
+    if (!first) {
+      return c.json(
+        { code: "ORG_REQUIRED", message: "Select an active organization or send the X-Kessef-Org-Id header." },
+        400,
+      );
+    }
+
+    orgId = first.orgId;
+    c.set("activeOrgId", orgId);
+
+    const binding = c.env[first.d1BindingName];
+    if (!isD1Binding(binding)) {
+      return c.json(
+        { code: "TENANT_BINDING_MISSING", message: `D1 binding "${first.d1BindingName}" is not configured on this Worker.` },
+        500,
+      );
+    }
+    c.set("orgRole", first.role as OrgRole);
+    c.set("tenantDb", binding);
+    await next();
+    return;
   }
 
   const cacheKey = `tenant-route:${userId}:${orgId}`;

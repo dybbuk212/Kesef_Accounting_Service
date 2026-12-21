@@ -17,6 +17,8 @@ import {
   Building2,
   Calculator,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   CreditCard,
   Download,
   Factory,
@@ -37,7 +39,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { accountBalances, DEMO_ORG, FISCAL_YEAR, type DemoEntry } from "../lib/demo-data";
-import { hasRealApi, ledgerApi, openAuthenticatedDocument, readApiError } from "../lib/api-client";
+import { getActiveOrgId, hasRealApi, ledgerApi, openAuthenticatedDocument, readApiError } from "../lib/api-client";
 import type { ClosingReportDto, FiscalYearDto, LiasseTabResponse } from "../lib/api-types";
 import { frDateLabel, PageHeader } from "../components/layout/AppShell";
 
@@ -176,14 +178,23 @@ function SheetTable({ sheet }: { sheet: LiasseSheet }) {
   );
 }
 
-export function LiassePage({ entries }: { entries: DemoEntry[] }) {
+export function LiassePage({
+  entries,
+  activeOrgId,
+  activeOrgName,
+}: {
+  entries: DemoEntry[];
+  activeOrgId?: string | null;
+  activeOrgName?: string | null;
+}) {
+  const resolvedOrgId = activeOrgId ?? getActiveOrgId();
   const [exercices, setExercices] = useState<FiscalYearDto[]>([FALLBACK_FY]);
   const [exerciceId, setExerciceId] = useState<string>(FALLBACK_FY.id);
   const [activeTab, setActiveTab] = useState<number>(1);
   const [countsByTab, setCountsByTab] = useState<Record<number, number>>({});
   const [apiTab, setApiTab] = useState<LiasseTabResponse | null>(null);
   const [apiReport, setApiReport] = useState<ClosingReportDto | null>(null);
-  const [loading, setLoading] = useState(hasRealApi);
+  const [loading, setLoading] = useState(hasRealApi && Boolean(resolvedOrgId));
   const [closing, setClosing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -277,7 +288,13 @@ export function LiassePage({ entries }: { entries: DemoEntry[] }) {
 
   useEffect(() => {
     if (!hasRealApi) return;
+    if (!resolvedOrgId) {
+      setLoading(false);
+      setError("Aucune organisation active — sélectionnez une organisation dans la barre supérieure.");
+      return;
+    }
     let cancelled = false;
+    setError(null);
     (async () => {
       let chosenId = "";
       try {
@@ -298,7 +315,7 @@ export function LiassePage({ entries }: { entries: DemoEntry[] }) {
       }
     })();
     return () => { cancelled = true; };
-  }, [loadMetaAndReport, loadTab]);
+  }, [loadMetaAndReport, loadTab, resolvedOrgId]);
 
   const localCounts = useMemo(() => {
     const map: Record<number, number> = {};
@@ -367,6 +384,30 @@ export function LiassePage({ entries }: { entries: DemoEntry[] }) {
     }
   }
 
+  async function handleExportTabCsv() {
+    const def = TAB_DEFS.find((t) => t.n === activeTab) ?? TAB_DEFS[0]!;
+    if (!hasRealApi) {
+      const byName = new Map(localLiasse20.sheets.map((s) => [s.name, s]));
+      const subset: Liasse20 = {
+        ...localLiasse20,
+        sheets: def.sheetNames.map((n) => byName.get(n)).filter((s): s is LiasseSheet => Boolean(s)),
+      };
+      downloadBlob(
+        new Blob(["\ufeff" + buildCsv(subset)], { type: "text/csv;charset=utf-8" }),
+        `tab-${activeTab}-${FISCAL_YEAR}.csv`,
+      );
+      return;
+    }
+    try {
+      await openAuthenticatedDocument(
+        ledgerApi.exportLiasseTabCsv(activeTab, exerciceId || undefined),
+        `tab-${activeTab}-${FISCAL_YEAR}.csv`,
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Export CSV du tableau impossible.");
+    }
+  }
+
   async function handleExportPdf() {
     if (!hasRealApi) {
       window.print();
@@ -412,11 +453,13 @@ export function LiassePage({ entries }: { entries: DemoEntry[] }) {
     }
   }
 
+  const displayOrgName = hasRealApi ? (activeOrgName || resolvedOrgId || "Non sélectionnée") : DEMO_ORG.legalName;
+
   return (
     <div>
       <PageHeader
         title="Liasse Fiscale (20 tableaux)"
-        subtitle={`${frDateLabel()} · ${DEMO_ORG.legalName} · Modèle DGI · CGI 2026`}
+        subtitle={`${frDateLabel()} · ${displayOrgName} · Modèle DGI · CGI 2026`}
         right={
           <>
             <select
@@ -470,12 +513,37 @@ export function LiassePage({ entries }: { entries: DemoEntry[] }) {
         }
       />
 
+      {hasRealApi && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
+          {resolvedOrgId ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 font-medium text-emerald-700 ring-1 ring-emerald-200/80">
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              Organisation active : {activeOrgName ?? resolvedOrgId} ({resolvedOrgId})
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 font-medium text-amber-800 ring-1 ring-amber-200/80">
+              <AlertTriangle className="h-3.5 w-3.5" />
+              Aucune organisation sélectionnée
+            </span>
+          )}
+        </div>
+      )}
       {notice && (
         <div className="mb-4 rounded-2xl bg-lime-soft px-5 py-3 text-sm font-medium text-slate-800">{notice}</div>
       )}
       {error && (
-        <div className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-5 py-3 text-sm text-red-800" role="alert">
-          {error}
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-5 py-3 text-sm text-red-800" role="alert">
+          <div>
+            <p className="font-semibold">Erreur de chargement</p>
+            <p className="text-xs text-red-700">{error}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void Promise.all([loadMetaAndReport(exerciceId), loadTab(activeTab, exerciceId)])}
+            className="shrink-0 rounded-full bg-red-600 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-red-700"
+          >
+            Réessayer
+          </button>
         </div>
       )}
 
@@ -509,6 +577,41 @@ export function LiassePage({ entries }: { entries: DemoEntry[] }) {
             </button>
           );
         })}
+      </div>
+
+      {/* Active tableau navigation bar */}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            disabled={activeTab <= 1}
+            onClick={() => void loadTab(activeTab - 1, exerciceId)}
+            className="flex items-center gap-1 rounded-full border border-slate-200/80 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-40"
+          >
+            <ChevronLeft className="h-3.5 w-3.5" />
+            Précédent
+          </button>
+          <span className="text-xs font-semibold text-slate-600">
+            Tableau {activeTab} / {TAB_DEFS.length} — {TAB_DEFS[activeTab - 1]?.name}
+          </span>
+          <button
+            type="button"
+            disabled={activeTab >= TAB_DEFS.length}
+            onClick={() => void loadTab(activeTab + 1, exerciceId)}
+            className="flex items-center gap-1 rounded-full border border-slate-200/80 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-40"
+          >
+            Suivant
+            <ChevronRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
+        <button
+          type="button"
+          onClick={() => void handleExportTabCsv()}
+          className="flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 shadow-sm transition hover:bg-slate-50"
+        >
+          <Download className="h-3.5 w-3.5" />
+          CSV Tableau {activeTab}
+        </button>
       </div>
 
       {/* Active tableau content */}

@@ -594,6 +594,27 @@ reportsRoute.get("/liasse20.csv", async (c) => {
   return c.text("\ufeff" + sheetsToCsv(liasse20.sheets), 200, { "Content-Type": "text/csv; charset=utf-8" });
 });
 
+/** Per-tab CSV export (1..20) built dynamically from @kessef/ma-cgnc computeLiasse20(). */
+reportsRoute.get("/export-csv", async (c) => {
+  const tabRaw = c.req.query("tab");
+  const { exercice, liasse20 } = await buildLiasse20(c);
+  if (!tabRaw) {
+    c.header("Content-Disposition", `attachment; filename="liasse-kessef-${exercice}.csv"`);
+    return c.text("\ufeff" + sheetsToCsv(liasse20.sheets), 200, { "Content-Type": "text/csv; charset=utf-8" });
+  }
+  const n = Number(tabRaw);
+  if (!Number.isInteger(n) || n < 1 || n > 20) {
+    return c.json({ code: "INVALID_TAB", message: "Numéro de tableau invalide (1 à 20)." }, 400);
+  }
+  const def = LIASSE_TAB_DEFS.find((d) => d.n === n)!;
+  const byName = new Map(liasse20.sheets.map((s) => [s.name, s]));
+  const sections = def.sheetNames
+    .map((name) => byName.get(name))
+    .filter((s): s is LiasseSheet => Boolean(s));
+  c.header("Content-Disposition", `attachment; filename="tab-${n}-${exercice}.csv"`);
+  return c.text("\ufeff" + sheetsToCsv(sections), 200, { "Content-Type": "text/csv; charset=utf-8" });
+});
+
 reportsRoute.get("/grand-livre", async (c) => {
   const accountCode = c.req.query("accountCode");
   const all = await postedLinesInRange(c, c.req.query("from"), c.req.query("to"));

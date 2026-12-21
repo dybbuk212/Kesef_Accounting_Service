@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { setCookie, deleteCookie } from "hono/cookie";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { scrypt } from "@noble/hashes/scrypt";
 import { bytesToHex, hexToBytes } from "@noble/hashes/utils";
@@ -29,8 +29,21 @@ async function issueSession(c: any, userId: string) {
   const db = drizzle(c.env.CONTROL_DB);
   const token = bytesToHex(crypto.getRandomValues(new Uint8Array(32)));
   const now = Date.now();
+  // Pre-select the user's first active organization so cookie-only requests work immediately.
+  let defaultOrgId: string | null = null;
+  try {
+    const [firstOrg] = await db
+      .select({ orgId: memberships.orgId })
+      .from(memberships)
+      .innerJoin(organizations, eq(memberships.orgId, organizations.id))
+      .where(and(eq(memberships.userId, userId), eq(organizations.status, "active")))
+      .limit(1);
+    defaultOrgId = firstOrg?.orgId ?? null;
+  } catch {
+    defaultOrgId = null;
+  }
   await db.insert(sessions).values({
-    id: crypto.randomUUID(), userId, activeOrgId: null,
+    id: crypto.randomUUID(), userId, activeOrgId: defaultOrgId,
     tokenHash: await sha256Hex(token), expiresAt: now + SESSION_TTL_MS, createdAt: now,
   });
   const cookieName = c.env.SESSION_COOKIE_NAME || "kessef_session";

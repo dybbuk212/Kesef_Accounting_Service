@@ -5,17 +5,50 @@
  * Cookie sessions + X-Kessef-Org-Id header are sent on every request.
  */
 const API_BASE_URL = import.meta.env.VITE_API_URL?.replace(/\/+$/, "") || "";
+const ORG_STORAGE_KEY = "kessef_active_org_id";
 
-let activeOrgId: string | null = null;
-export function setActiveOrgId(orgId: string | null): void { activeOrgId = orgId; }
-export function getActiveOrgId(): string | null { return activeOrgId; }
+function readStoredOrgId(): string | null {
+  try {
+    if (typeof window === "undefined") return null;
+    return (
+      window.localStorage.getItem(ORG_STORAGE_KEY) ||
+      window.localStorage.getItem("kessef_org_id") ||
+      window.localStorage.getItem("org_id") ||
+      null
+    );
+  } catch {
+    return null;
+  }
+}
+
+let activeOrgId: string | null = readStoredOrgId();
+export function setActiveOrgId(orgId: string | null): void {
+  activeOrgId = orgId;
+  try {
+    if (typeof window === "undefined") return;
+    if (orgId) {
+      window.localStorage.setItem(ORG_STORAGE_KEY, orgId);
+    } else {
+      window.localStorage.removeItem(ORG_STORAGE_KEY);
+      window.localStorage.removeItem("kessef_org_id");
+      window.localStorage.removeItem("org_id");
+    }
+  } catch {
+    /* ignore storage errors (private mode / sandbox) */
+  }
+}
+export function getActiveOrgId(): string | null {
+  if (!activeOrgId) activeOrgId = readStoredOrgId();
+  return activeOrgId;
+}
 
 export async function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers);
   if (!headers.has("Content-Type") && init.body !== undefined) {
     headers.set("Content-Type", "application/json");
   }
-  if (activeOrgId) headers.set("X-Kessef-Org-Id", activeOrgId);
+  const currentOrgId = getActiveOrgId();
+  if (currentOrgId) headers.set("X-Kessef-Org-Id", currentOrgId);
   return fetch(`${API_BASE_URL}${path}`, { ...init, headers, credentials: "include" });
 }
 
@@ -71,6 +104,11 @@ export const ledgerApi = {
   liasse20: (qs = "") => apiFetch(`/api/liasse/liasse20${qs}`),
   liasseTabs: (qs = "") => apiFetch(`/api/liasse/tabs${qs}`),
   liasseTab: (n: number, qs = "") => apiFetch(`/api/liasse/tab/${n}${qs}`),
+  exportLiasseTabCsv: (n: number, exerciceId?: string) => {
+    const qs = new URLSearchParams({ tab: String(n) });
+    if (exerciceId) qs.set("exercice_id", exerciceId);
+    return `/api/liasse/export-csv?${qs.toString()}`;
+  },
   recalculerLiasse: (qs = "") => apiFetch(`/api/liasse/recalculer${qs}`, { method: "POST" }),
   calculateAmortissements: (payload: unknown) =>
     apiFetch("/api/ledger/reports/amortissements/calculate", { method: "POST", body: JSON.stringify(payload) }),

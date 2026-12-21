@@ -2,8 +2,16 @@ import { createMiddleware } from "hono/factory";
 import { getCookie } from "hono/cookie";
 import { and, eq, gt } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
+import { z } from "zod";
 import { sessions } from "@kessef/db/control";
 import { sha256Hex, type AppEnv } from "../env";
+
+export const orgIdHeaderSchema = z
+  .string()
+  .trim()
+  .min(3)
+  .max(80)
+  .regex(/^[a-zA-Z0-9_-]+$/, "Invalid organization ID format.");
 
 /** Session auth: HttpOnly cookie (or Bearer for tests/tools), SHA-256 hashed at rest. */
 export const requireAuth = createMiddleware<AppEnv>(async (c, next) => {
@@ -29,9 +37,23 @@ export const requireAuth = createMiddleware<AppEnv>(async (c, next) => {
     return c.json({ code: "SESSION_EXPIRED", message: "Session is invalid or expired." }, 401);
   }
 
+  // Accept canonical X-Kessef-Org-Id or legacy X-Org-Id header (never query params).
+  const rawHeaderOrg = c.req.header("x-kessef-org-id") ?? c.req.header("x-org-id");
+  let headerOrgId: string | null = null;
+  if (rawHeaderOrg !== undefined && rawHeaderOrg.trim() !== "") {
+    const parsed = orgIdHeaderSchema.safeParse(rawHeaderOrg);
+    if (!parsed.success) {
+      return c.json(
+        { code: "INVALID_ORG_ID", message: "Invalid X-Kessef-Org-Id header format." },
+        400,
+      );
+    }
+    headerOrgId = parsed.data;
+  }
+
   c.set("sessionId", session.id);
   c.set("userId", session.userId);
-  c.set("activeOrgId", c.req.header("x-kessef-org-id")?.trim() || session.activeOrgId);
+  c.set("activeOrgId", headerOrgId ?? session.activeOrgId);
   c.set("orgRole", null);
   await next();
 });

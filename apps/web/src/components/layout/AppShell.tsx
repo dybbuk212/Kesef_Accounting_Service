@@ -59,14 +59,32 @@ export function frDateLabel(d: Date = new Date()): string {
   return `${FR_WEEKDAYS[d.getDay()]} ${d.getDate()} ${FR_MONTHS[d.getMonth()]} ${d.getFullYear()}`;
 }
 
+type OrgMembership = {
+  role: string;
+  organization: { id: string; legalName: string };
+};
+
 type Props = {
   page: PageKey;
   onNavigate: (p: PageKey) => void;
   onSignOut?: () => void;
+  activeOrgId?: string | null;
+  activeOrgName?: string | null;
+  memberships?: OrgMembership[];
+  onSwitchOrg?: (orgId: string) => void;
   children: ReactNode;
 };
 
-export function AppShell({ page, onNavigate, onSignOut, children }: Props) {
+export function AppShell({
+  page,
+  onNavigate,
+  onSignOut,
+  activeOrgId,
+  activeOrgName,
+  memberships = [],
+  onSwitchOrg,
+  children,
+}: Props) {
   const { theme, toggle } = useTheme();
   const [query, setQuery] = useState("");
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -136,6 +154,21 @@ export function AppShell({ page, onNavigate, onSignOut, children }: Props) {
           </div>
 
           <div className="flex shrink-0 items-center gap-3.5">
+            {memberships.length > 0 && onSwitchOrg && (
+              <select
+                value={activeOrgId ?? memberships[0]?.organization.id ?? ""}
+                onChange={(e) => onSwitchOrg(e.target.value)}
+                aria-label="Organisation active"
+                title={activeOrgName ? `Organisation active : ${activeOrgName}` : "Sélectionner une organisation"}
+                className="hidden max-w-[165px] truncate rounded-full border border-slate-200/80 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm md:block"
+              >
+                {memberships.map((m) => (
+                  <option key={m.organization.id} value={m.organization.id}>
+                    {m.organization.legalName}
+                  </option>
+                ))}
+              </select>
+            )}
             {/* Grey search pill with page palette */}
             <div className="relative hidden lg:block">
               <div className="flex w-48 items-center gap-2 rounded-full bg-[#eceef1] py-2 pl-4 pr-3 xl:w-64">

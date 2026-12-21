@@ -3,6 +3,8 @@ import { logger } from "hono/logger";
 import type { AppEnv } from "./env";
 import { requireAuth } from "./middleware/auth";
 import { resolveTenant } from "./middleware/tenant-router";
+import { rateLimit } from "./middleware/rate-limit";
+import { auditLog } from "./middleware/audit";
 import { entriesRoute } from "./routes/entries";
 import { accountsRoute } from "./routes/accounts";
 import { journalsRoute } from "./routes/journals";
@@ -50,7 +52,8 @@ base.use("/api/*", async (c, next) => {
     c.header("Access-Control-Allow-Origin", origin);
     c.header("Access-Control-Allow-Credentials", "true");
     c.header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
-    c.header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Kessef-Org-Id");
+    c.header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Kessef-Org-Id, X-Org-Id");
+    c.header("Access-Control-Expose-Headers", "X-RateLimit-Limit, X-RateLimit-Remaining");
     c.header("Access-Control-Max-Age", "600");
     c.header("Vary", "Origin");
   }
@@ -62,13 +65,15 @@ base.use("/api/*", async (c, next) => {
 base.route("/api/auth", authRoute);
 base.route("/api/orgs", orgsRoute);
 
-// Tenant-plane routes: session + membership + tenant D1 binding
-base.use("/api/ledger/*", requireAuth, resolveTenant);
-// Alias /api/liasse/* (bilan, liasse20, tabs 1-20, PDF/SIMPL exports, closing gatekeeper) — same guards.
-base.use("/api/liasse/*", requireAuth, resolveTenant);
-base.use("/api/invoices/*", requireAuth, resolveTenant);
-base.use("/api/exercices/*", requireAuth, resolveTenant);
-base.use("/api/treasury/*", requireAuth, resolveTenant);
+const tenantApiLimit = rateLimit({ limit: 120, windowMs: 60_000, keyPrefix: "tenant", perOrg: true });
+
+// Tenant-plane routes: session + membership + tenant D1 binding + rate limit + audit log
+base.use("/api/ledger/*", requireAuth, resolveTenant, tenantApiLimit, auditLog);
+// Alias /api/liasse/* (bilan, liasse20, tabs 1-20, PDF/CSV/SIMPL exports, closing gatekeeper) — same guards.
+base.use("/api/liasse/*", requireAuth, resolveTenant, tenantApiLimit, auditLog);
+base.use("/api/invoices/*", requireAuth, resolveTenant, tenantApiLimit, auditLog);
+base.use("/api/exercices/*", requireAuth, resolveTenant, tenantApiLimit, auditLog);
+base.use("/api/treasury/*", requireAuth, resolveTenant, tenantApiLimit, auditLog);
 
 export const app = base
   .get("/health", (c) => c.json({ ok: true, service: "kessef-api", timestamp: Date.now() }))

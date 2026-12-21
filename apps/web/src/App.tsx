@@ -85,6 +85,9 @@ type ApiFiscalYear = { id: string; code: string; startDate: string; endDate: str
 export default function App() {
   const [user, setUser] = useState<string | null>(null);
   const [booting, setBooting] = useState(hasRealApi);
+  const [orgReady, setOrgReady] = useState(!hasRealApi);
+  const [activeOrgId, setActiveOrgIdState] = useState<string | null>(null);
+  const [memberships, setMemberships] = useState<MeResponse["memberships"]>([]);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [page, setPageState] = useState<PageKey>(readInitialPage);
   const [entries, setEntries] = useState<DemoEntry[]>(hasRealApi ? [] : DEMO_ENTRIES);
@@ -144,15 +147,38 @@ export default function App() {
   }, []);
 
   const enterWithSession = useCallback(async (me: MeResponse) => {
+    setMemberships(me.memberships);
     const orgId = me.activeOrgId ?? me.memberships[0]?.organization.id ?? null;
     if (orgId) {
       setActiveOrgId(orgId);
+      setActiveOrgIdState(orgId);
+      setSyncError(null);
       if (orgId !== me.activeOrgId) {
         await apiSwitchOrg(orgId).catch(() => undefined);
       }
       await hydrate().catch((err) => {
         setSyncError(err instanceof Error ? `Chargement du grand livre impossible : ${err.message}` : "Chargement du grand livre impossible.");
       });
+    } else {
+      setActiveOrgId(null);
+      setActiveOrgIdState(null);
+      setSyncError("Aucune organisation active associée à ce compte. Créez ou sélectionnez une organisation.");
+    }
+    setOrgReady(true);
+  }, [hydrate]);
+
+  const handleSwitchOrg = useCallback(async (orgId: string) => {
+    setActiveOrgId(orgId);
+    setActiveOrgIdState(orgId);
+    setSyncError(null);
+    setOrgReady(false);
+    try {
+      await apiSwitchOrg(orgId);
+      await hydrate();
+    } catch (err) {
+      setSyncError(err instanceof Error ? `Changement d'organisation impossible : ${err.message}` : "Changement d'organisation impossible.");
+    } finally {
+      setOrgReady(true);
     }
   }, [hydrate]);
 
@@ -163,25 +189,48 @@ export default function App() {
     apiMe()
       .then(async (me) => {
         if (cancelled) return;
-        setUser(me.user.fullName);
         await enterWithSession(me);
+        if (!cancelled) setUser(me.user.fullName);
       })
-      .catch(() => undefined)
+      .catch(() => {
+        if (!cancelled) {
+          setActiveOrgId(null);
+          setActiveOrgIdState(null);
+        }
+      })
       .finally(() => { if (!cancelled) setBooting(false); });
     return () => { cancelled = true; };
   }, [enterWithSession]);
 
   const handleLogin = useCallback((name: string) => {
-    setUser(name);
-    if (hasRealApi) {
-      void apiMe()
-        .then((me) => enterWithSession(me))
-        .catch(() => undefined);
+    if (!hasRealApi) {
+      setUser(name);
+      return;
     }
+    // Wait until /api/auth/me resolves activeOrgId BEFORE mounting tenant pages,
+    // eliminating the race condition that caused missing X-Kessef-Org-Id errors.
+    setBooting(true);
+    setOrgReady(false);
+    void apiMe()
+      .then(async (me) => {
+        await enterWithSession(me);
+        setUser(me.user.fullName);
+      })
+      .catch((err) => {
+        setSyncError(err instanceof Error ? err.message : "Impossible de récupérer votre session.");
+        setUser(name);
+        setOrgReady(true);
+      })
+      .finally(() => setBooting(false));
   }, [enterWithSession]);
 
   const signOut = useCallback(() => {
     if (hasRealApi) void apiLogout().catch(() => undefined);
+    setActiveOrgId(null);
+    setActiveOrgIdState(null);
+    setMemberships([]);
+    setOrgReady(!hasRealApi);
+    setSyncError(null);
     setUser(null);
   }, []);
 
@@ -301,38 +350,61 @@ export default function App() {
 
   if (!user) return <LoginPage onLogin={handleLogin} realMode={hasRealApi} />;
 
+  const activeMembership = memberships.find((m) => m.organization.id === activeOrgId) ?? memberships[0] ?? null;
+  const activeOrgName = activeMembership?.organization.legalName ?? null;
+
   return (
-    <AppShell page={page} onNavigate={setPage} onSignOut={signOut}>
+    <AppShell
+      page={page}
+      onNavigate={setPage}
+      onSignOut={signOut}
+      activeOrgId={activeOrgId}
+      activeOrgName={activeOrgName}
+      memberships={memberships}
+      onSwitchOrg={hasRealApi ? (id) => void handleSwitchOrg(id) : undefined}
+    >
       {syncError && (
         <div className="no-print mb-3 flex items-start justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
           <span>{syncError}</span>
           <button type="button" onClick={() => setSyncError(null)} className="shrink-0 font-bold" aria-label="Fermer">×</button>
         </div>
       )}
-      {page === "dashboard" && <DashboardPage entries={entries} onNavigate={setPage} />}
-      {page === "journal" && <JournalEntryPage entries={entries} onPosted={addEntry} onReverse={reverseEntry} />}
-      {page === "factures" && (
-        <InvoicesPage
-          entries={entries}
-          onPostedDemoEntry={(entry) => setEntries((prev) => [...prev, entry])}
-          onRefreshLedger={hydrate}
-        />
+      {!orgReady ? (
+        <div className="card p-10 text-center text-sm text-slate-500">Chargement de l'organisation active…</div>
+      ) : (
+        <>
+          {page === "dashboard" && <DashboardPage entries={entries} onNavigate={setPage} />}
+          {page === "journal" && <JournalEntryPage entries={entries} onPosted={addEntry} onReverse={reverseEntry} />}
+          {page === "factures" && (
+            <InvoicesPage
+              entries={entries}
+              onPostedDemoEntry={(entry) => setEntries((prev) => [...prev, entry])}
+              onRefreshLedger={hydrate}
+            />
+          )}
+          {page === "tresorerie" && (
+            <TreasuryPage entries={entries} bankLines={bankLines} onNavigate={setPage} />
+          )}
+          {page === "banque" && (
+            <BankReconciliationPage entries={entries} bankLines={bankLines}
+              onConfirmMatch={confirmBankMatch} onUnmatch={unmatchBankLine} onAddBankLines={addBankLines}
+              existingEntries={entries} onImportEntries={importEntries} onNavigate={setPage} />
+          )}
+          {page === "balance" && <BalancePage entries={entries} />}
+          {page === "bilan" && <BilanPage entries={entries} />}
+          {page === "liasse" && (
+            <LiassePage
+              entries={entries}
+              activeOrgId={activeOrgId}
+              activeOrgName={activeOrgName}
+            />
+          )}
+          {page === "grand-livre" && <GrandLivrePage entries={entries} />}
+          {page === "comptes" && <ChartOfAccountsPage />}
+          {page === "edi" && <EdiExportsPage entries={entries} />}
+          {page === "paie" && <PayrollPage onPosted={addEntry} onNavigate={setPage} />}
+        </>
       )}
-      {page === "tresorerie" && (
-        <TreasuryPage entries={entries} bankLines={bankLines} onNavigate={setPage} />
-      )}
-      {page === "banque" && (
-        <BankReconciliationPage entries={entries} bankLines={bankLines}
-          onConfirmMatch={confirmBankMatch} onUnmatch={unmatchBankLine} onAddBankLines={addBankLines}
-          existingEntries={entries} onImportEntries={importEntries} onNavigate={setPage} />
-      )}
-      {page === "balance" && <BalancePage entries={entries} />}
-      {page === "bilan" && <BilanPage entries={entries} />}
-      {page === "liasse" && <LiassePage entries={entries} />}
-      {page === "grand-livre" && <GrandLivrePage entries={entries} />}
-      {page === "comptes" && <ChartOfAccountsPage />}
-      {page === "edi" && <EdiExportsPage entries={entries} />}
-      {page === "paie" && <PayrollPage onPosted={addEntry} onNavigate={setPage} />}
     </AppShell>
   );
 }
