@@ -3,7 +3,7 @@ import {
   ArrowRight, ChevronDown, CircleCheck, Download, Lock, Plus, ShoppingBag,
 } from "lucide-react";
 import { ATTENTION_ITEMS, DEMO_ORG, entryTotals, type DemoEntry } from "../lib/demo-data";
-import type { PageKey } from "../components/layout/AppShell";
+import { frDateLabel, type PageKey } from "../components/layout/AppShell";
 
 const nf2 = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const num = (centimes: number) => nf2.format(centimes / 100);
@@ -104,8 +104,7 @@ export function DashboardPage({ entries, onNavigate }: Props) {
     return { posted, drafts, totalDebitValidated, attentionTotal, draftLines, pctValidated, tva: tvaFacturee - tvaRecuperable, dailyDebit, cumPct };
   }, [entries]);
 
-  const now = new Date();
-  const dateLabel = `${WEEKDAYS_FR[now.getDay()]} ${now.getDate()} ${MONTHS_FR[now.getMonth()]} ${now.getFullYear()}`;
+  const dateLabel = frDateLabel();
 
   // Main wave chart geometry (% validated cumulative by day 1→21).
   const chartPts = stats.cumPct.map((v, i) => ({

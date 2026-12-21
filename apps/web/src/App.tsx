@@ -9,7 +9,6 @@ import { ChartOfAccountsPage } from "./pages/ChartOfAccountsPage";
 import { EdiExportsPage } from "./pages/EdiExportsPage";
 import { PayrollPage } from "./pages/PayrollPage";
 import { BankReconciliationPage } from "./pages/BankReconciliationPage";
-import { BulkImportPage } from "./pages/BulkImportPage";
 import { DEMO_BANK_LINES, DEMO_ENTRIES, type DemoBankLine, type DemoEntry } from "./lib/demo-data";
 import { formatLettrageCode, formatPieceNumber, parsePieceNumber } from "@kessef/ledger-engine";
 
@@ -104,9 +103,9 @@ export default function App() {
       {page === "journal" && <JournalEntryPage entries={entries} onPosted={addEntry} onReverse={reverseEntry} />}
       {page === "banque" && (
         <BankReconciliationPage entries={entries} bankLines={bankLines}
-          onConfirmMatch={confirmBankMatch} onUnmatch={unmatchBankLine} onAddBankLines={addBankLines} />
+          onConfirmMatch={confirmBankMatch} onUnmatch={unmatchBankLine} onAddBankLines={addBankLines}
+          existingEntries={entries} onImportEntries={importEntries} onNavigate={setPage} />
       )}
-      {page === "import" && <BulkImportPage existingEntries={entries} onImportEntries={importEntries} />}
       {page === "balance" && <BalancePage entries={entries} />}
       {page === "grand-livre" && <GrandLivrePage entries={entries} />}
       {page === "comptes" && <ChartOfAccountsPage />}

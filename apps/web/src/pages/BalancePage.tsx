@@ -2,61 +2,15 @@ import { useMemo, useState } from "react";
 import { formatCentimesToMad } from "@kessef/ledger-engine";
 import {
   AMORT_NATURES, buildAmortizationSchedule, computeBilan, computeLiasse, computeLiasse20, rollupStatements,
-  tauxLineaireBp, type AccountMovement, type AmortisableAsset, type BilanRow, type Liasse20, type LiasseRow,
+  tauxLineaireBp, type AccountMovement, type AmortisableAsset, type Liasse20, type LiasseRow,
 } from "@kessef/ma-cgnc";
 import { accountBalances, ACCOUNTS, DEMO_ORG, type DemoEntry } from "../lib/demo-data";
-import { PageHeader } from "../components/layout/AppShell";
+import { CircleCheck, Download, Lock, ShoppingBag } from "lucide-react";
+import { frDateLabel, PageHeader } from "../components/layout/AppShell";
 
 const labelOf = (code: string) => ACCOUNTS.find((a) => a.code === code)?.labelFr ?? code;
 const fmt = (n: number) => formatCentimesToMad(n);
 
-function ActifTable({ rows }: { rows: BilanRow[] }) {
-  const visible = rows.filter((r) => r.isTotal || (r.brutCentimes ?? 0) !== 0 || (r.amortProvCentimes ?? 0) !== 0);
-  return (
-    <table className="w-full text-left text-[13px]">
-      <thead>
-        <tr className="text-[11px] uppercase tracking-wide text-slate-400">
-          <th className="pb-2 pr-2 font-medium">Actif</th>
-          <th className="pb-2 pr-2 text-right font-medium">Brut</th>
-          <th className="pb-2 pr-2 text-right font-medium">Amort. & prov.</th>
-          <th className="pb-2 text-right font-medium">Net</th>
-        </tr>
-      </thead>
-      <tbody className="font-mono">
-        {visible.map((r) => (
-          <tr key={r.code} className={r.isTotal ? "border-t-2 border-slate-200 font-bold" : "border-t border-slate-100"}>
-            <td className="py-1.5 pr-2 font-sans text-slate-600">{r.label}</td>
-            <td className="py-1.5 pr-2 text-right">{r.isTotal || (r.brutCentimes ?? 0) ? fmt(r.brutCentimes ?? 0) : "—"}</td>
-            <td className="py-1.5 pr-2 text-right">{r.isTotal || (r.amortProvCentimes ?? 0) ? fmt(r.amortProvCentimes ?? 0) : "—"}</td>
-            <td className="py-1.5 text-right font-semibold">{fmt(r.netCentimes)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}
-
-function PassifTable({ rows }: { rows: BilanRow[] }) {
-  const visible = rows.filter((r) => r.isTotal || r.netCentimes !== 0);
-  return (
-    <table className="w-full text-left text-[13px]">
-      <thead>
-        <tr className="text-[11px] uppercase tracking-wide text-slate-400">
-          <th className="pb-2 pr-2 font-medium">Passif</th>
-          <th className="pb-2 text-right font-medium">Montant</th>
-        </tr>
-      </thead>
-      <tbody className="font-mono">
-        {visible.map((r) => (
-          <tr key={r.code} className={r.isTotal ? "border-t-2 border-slate-200 font-bold" : "border-t border-slate-100"}>
-            <td className="py-1.5 pr-2 font-sans text-slate-600">{r.label}</td>
-            <td className="py-1.5 text-right font-semibold">{fmt(r.netCentimes)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}
 
 function LiasseLinesTable({ rows }: { rows: LiasseRow[] }) {
   const visible = rows.filter((r) => r.isTotal || r.amountCentimes !== 0);
@@ -235,17 +189,91 @@ export function BalancePage({ entries }: { entries: DemoEntry[] }) {
   }, [balances, entries]);
   const td = balances.reduce((s, b) => s + b.debitCentimes, 0);
   const tc = balances.reduce((s, b) => s + b.creditCentimes, 0);
+  const soldeClasse = (classes: number[]) =>
+    balances.filter((b) => classes.includes(Number(b.code[0]))).reduce((s, b) => s + b.debitCentimes - b.creditCentimes, 0);
+  const wavePath = "M 1 14 q 6 -11 12 0 q 6 11 12 0 q 6 -11 12 0 q 6 11 12 0 q 6 -11 12 0 q 6 11 12 0 q 6 -11 12 0";
+  const kpis = [
+    {
+      icon: Lock, label: "Totaux Débit / Crédit", value: fmt(td), meta: "MAD",
+      visual: (
+        <span className="flex h-7 items-end gap-[3px]">
+          {balances.map((b) => (
+            <span key={b.code} className="w-[3.5px] rounded-full bg-slate-700" style={{ height: `${Math.max(14, Math.min(100, (b.debitCentimes / Math.max(td, 1)) * 700))}%` }} />
+          ))}
+        </span>
+      ),
+    },
+    {
+      icon: Download, label: "Actif (2 + 3 + 5 débiteurs)", value: fmt(soldeClasse([2, 3, 5])), meta: "MAD",
+      visual: (<svg viewBox="0 0 122 28" className="h-6 w-[104px]" aria-hidden="true"><path d={wavePath} fill="none" stroke="#374151" strokeWidth="1.6" strokeLinecap="round" /></svg>),
+    },
+    {
+      icon: CircleCheck, label: "Passif + Résultat net", value: fmt(-soldeClasse([1, 4]) + liasse.cpc.resultatNetCentimes), meta: `Écart ${fmt(bilan.ecartEquilibreCentimes)}`,
+      visual: (
+        <svg viewBox="0 0 80 28" className="h-6 w-[84px]" aria-hidden="true">
+          <path d="M 2 20 Q 16 8 30 15 T 58 10 T 78 14" fill="none" stroke="#374151" strokeWidth="1.6" strokeLinecap="round" />
+          <circle cx="30" cy="13" r="2.4" fill="#111827" /><circle cx="58" cy="10" r="2.4" fill="#111827" />
+        </svg>
+      ),
+    },
+    {
+      icon: ShoppingBag, label: "Résultat net (CPC)", value: fmt(liasse.cpc.resultatNetCentimes), meta: "Exploitation",
+      visual: (
+        <span className="flex items-center gap-1.5">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <span key={i} className={`h-2.5 w-2.5 rounded-full border ${i === 4 ? "border-slate-800 bg-slate-800" : "border-slate-400 bg-transparent"}`} />
+          ))}
+        </span>
+      ),
+    },
+  ];
 
   return (
     <div>
       <PageHeader
         title="Balance"
-        subtitle="Balance générale des comptes mouvementés (écritures validées uniquement). Le roulement Bilan / CPC est calculé par packages/ma-cgnc — en centimes entiers, puis vérifié : Total Actif = Total Passif + Résultat net."
+        subtitle={`${frDateLabel()} · ${DEMO_ORG.legalName} · MAD · Balance générale & Liasse fiscale CGNC`}
+        right={
+          <>
+            <button onClick={() => downloadLiasseCsv(liasse20)} className="rounded-full border border-slate-200/80 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50">
+              Extraction CSV
+            </button>
+            <button onClick={() => window.print()} className="rounded-full border border-slate-200/80 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50">
+              Imprimer / PDF
+            </button>
+            <button onClick={() => void downloadLiasseExcel(liasse20)} className="rounded-full bg-[#8fe14a] px-5 py-2.5 text-sm font-medium text-slate-900 shadow-[0_4px_16px_rgba(120,200,40,0.35)] transition hover:brightness-95">
+              Liasse Excel (.xlsx)
+            </button>
+          </>
+        }
       />
 
-      <div className="card p-5">
+      <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {kpis.map((kpi) => {
+          const Icon = kpi.icon;
+          return (
+            <div key={kpi.label} className="card p-5">
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-[13px] font-normal text-slate-600">{kpi.label}</p>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#f1f2f4] text-slate-600">
+                  <Icon className="h-4 w-4" strokeWidth={2} />
+                </span>
+              </div>
+              <p className="mt-1 text-[27px] font-medium leading-tight tracking-tight text-slate-900">{kpi.value}</p>
+              <div className="mt-4 flex items-end justify-between gap-2">
+                <div className="flex h-7 items-end">{kpi.visual}</div>
+                <p className="text-[12px] font-normal text-slate-500">{kpi.meta}</p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="grid items-start gap-4 xl:grid-cols-2">
+      <section className="card p-5">
+        <h2 className="mb-3 text-[17px] font-semibold text-slate-900">Balance générale des comptes mouvementés</h2>
         <div className="scroll-thin overflow-x-auto">
-          <table className="w-full min-w-[640px] text-left text-sm">
+          <table className="w-full min-w-[560px] text-left text-sm">
             <thead>
               <tr className="text-[11px] uppercase tracking-wide text-slate-400">
                 <th className="pb-2 pr-3 font-medium">Compte</th>
@@ -278,66 +306,53 @@ export function BalancePage({ entries }: { entries: DemoEntry[] }) {
             </tfoot>
           </table>
         </div>
+      </section>
+
+      <section className="rounded-[2rem] bg-[linear-gradient(160deg,#ede9fb_0%,#f5e9f7_48%,#fbd7ee_100%)] p-[6px] shadow-[0_10px_36px_rgba(203,160,230,0.30)]">
+        <div className="card !rounded-[1.65rem] p-5">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-[17px] font-semibold text-slate-900">Bilan — Liasse fiscale (Tableau n°1)</h2>
+            <span className={`ml-auto rounded-full px-3 py-1 text-[12px] font-semibold ${bilan.ecartEquilibreCentimes === 0 ? "bg-lime-soft text-slate-800" : "bg-red-100 text-red-700"}`}>
+              Écart d'équilibre : {fmt(bilan.ecartEquilibreCentimes)} ✓
+            </span>
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-5">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Actif</p>
+              {bilan.actifRows.filter((r) => !r.isTotal && r.netCentimes !== 0).map((r) => (
+                <div key={r.code} className="flex items-baseline justify-between gap-2 border-b border-slate-100 py-2 text-[13px]">
+                  <span className="text-slate-600">{r.label}</span>
+                  <span className="font-mono font-medium text-slate-900">{fmt(r.netCentimes)}</span>
+                </div>
+              ))}
+              <div className="flex items-baseline justify-between pt-3 text-[13px] font-bold text-slate-900">
+                <span>TOTAL ACTIF NET</span><span className="font-mono">{fmt(bilan.totalActifNetCentimes)}</span>
+              </div>
+            </div>
+            <div className="border-l border-slate-200 pl-5">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Passif</p>
+              {bilan.passifRows.filter((r) => !r.isTotal && r.netCentimes !== 0).map((r) => (
+                <div key={r.code} className="flex items-baseline justify-between gap-2 border-b border-slate-100 py-2 text-[13px]">
+                  <span className="text-slate-600">{r.label}</span>
+                  <span className="font-mono font-medium text-slate-900">{fmt(r.netCentimes)}</span>
+                </div>
+              ))}
+              <div className="flex items-baseline justify-between pt-3 text-[13px] font-bold text-slate-900">
+                <span>TOTAL PASSIF</span><span className="font-mono">{fmt(bilan.totalPassifCentimes)}</span>
+              </div>
+            </div>
+          </div>
+          <p className="mt-3 text-xs text-slate-400">
+            Actif en Brut / Amortissements &amp; provisions / Net par nature (I + II + III), Passif par masses — détail complet dans l'extraction Excel (TAB 1, 20 tableaux).
+          </p>
+        </div>
+      </section>
       </div>
 
-      <div className="mt-4 grid gap-4 md:grid-cols-3">
-        <div className="card p-5">
-          <h3 className="text-sm font-semibold text-slate-500">ACTIF (2 + 3 + 5 débiteurs)</h3>
-          <div className="mt-2 font-mono text-2xl font-semibold">{formatCentimesToMad(rollup.totalActifCentimes)}</div>
-          <div className="mt-1 text-xs text-slate-400">MAD — immobilisé, circulant, trésorerie</div>
-        </div>
-        <div className="card p-5">
-          <h3 className="text-sm font-semibold text-slate-500">PASSIF + RÉSULTAT NET</h3>
-          <div className="mt-2 font-mono text-2xl font-semibold">{formatCentimesToMad(rollup.totalPassifCentimes)}</div>
-          <div className="mt-1 text-xs text-slate-400">MAD — capitaux propres, dettes, résultat de l'exercice inclus</div>
-        </div>
-        <div className="card bg-[#141414] p-5 text-white" style={{ background: "#141414" }}>
-          <h3 className="text-sm font-semibold text-lime-300">RÉSULTAT NET (CPC)</h3>
-          <div className="mt-2 font-mono text-2xl font-semibold text-[#d9ff3f]">{formatCentimesToMad(rollup.resultatNetCentimes)}</div>
-          <div className="mt-1 text-xs text-slate-400">
-            Exploitation {formatCentimesToMad(rollup.cpc.RESULTAT_EXPLOITATION)} · Courant {formatCentimesToMad(rollup.cpc.RESULTAT_COURANT)}
-          </div>
-        </div>
-      </div>
       <p className="mt-3 text-xs text-slate-400">
         Équilibre vérifié : Actif − (Passif + Résultat) = {formatCentimesToMad(rollup.totalActifCentimes - rollup.totalPassifCentimes)} MAD
         {rollup.totalActifCentimes - rollup.totalPassifCentimes === 0 ? " ✓" : " — écart dû aux comptes hors mapping (classes 8)"}
       </p>
-
-      <div className="mt-6">
-        <h2 className="text-2xl font-bold tracking-tight">Bilan — Liasse fiscale (Tableau n°1)</h2>
-        <p className="mt-1 text-sm text-slate-500">
-          Présentation officielle : Actif en <strong>Brut / Amortissements &amp; provisions / Net</strong> par nature
-          (I immobilisé + II circulant + III trésorerie), Passif par masses. Calculé depuis la balance ci-dessus.
-        </p>
-        <div className="no-print mt-3 flex flex-wrap gap-2">
-          <button onClick={() => void downloadLiasseExcel(liasse20)} className="rounded-full bg-[#141414] px-4 py-2 text-sm font-semibold text-white hover:bg-black">
-            ⬇ Extraction liasse Excel — 20 tableaux (.xlsx)
-          </button>
-          <button onClick={() => downloadLiasseCsv(liasse20)} className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50">
-            ⬇ Extraction CSV
-          </button>
-          <button onClick={() => window.print()} className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50">
-            🖨 Imprimer / PDF
-          </button>
-          <span className="self-center text-xs text-slate-400">Bilan complet + CPC + ESG/CAF — même calcul que l'API <span className="font-mono">GET /reports/liasse</span></span>
-        </div>
-        <div className="mt-4 grid gap-4 lg:grid-cols-2">
-          <div className="card p-5">
-            <ActifTable rows={bilan.actifRows} />
-          </div>
-          <div className="card p-5">
-            <PassifTable rows={bilan.passifRows} />
-          </div>
-        </div>
-        <div className="mt-3 flex flex-wrap gap-2 text-sm">
-          <span className="rounded-full bg-white px-3.5 py-1.5 font-mono shadow-sm">Total Actif net : <strong>{fmt(bilan.totalActifNetCentimes)}</strong></span>
-          <span className="rounded-full bg-white px-3.5 py-1.5 font-mono shadow-sm">Total Passif : <strong>{fmt(bilan.totalPassifCentimes)}</strong></span>
-          <span className={`rounded-full px-3.5 py-1.5 font-mono shadow-sm ${bilan.ecartEquilibreCentimes === 0 ? "bg-[#d9ff3f] font-semibold text-[#141414]" : "bg-white text-red-600"}`}>
-            Écart d'équilibre : {fmt(bilan.ecartEquilibreCentimes)} {bilan.ecartEquilibreCentimes === 0 ? "✓" : ""}
-          </span>
-        </div>
-      </div>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
         <div className="card p-5">

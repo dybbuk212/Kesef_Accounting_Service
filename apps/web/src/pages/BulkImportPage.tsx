@@ -5,7 +5,7 @@ import { IMPORT_TEMPLATE_CSV, parseImportCsv, type ImportParseResult } from "@ke
 import { FISCAL_YEAR, type DemoEntry } from "../lib/demo-data";
 import { PageHeader } from "../components/layout/AppShell";
 
-type Props = { existingEntries: DemoEntry[]; onImportEntries: (entries: DemoEntry[]) => void };
+type Props = { existingEntries: DemoEntry[]; onImportEntries: (entries: DemoEntry[]) => void; embedded?: boolean };
 
 function downloadTemplate() {
   const blob = new Blob([IMPORT_TEMPLATE_CSV], { type: "text/csv;charset=utf-8" });
@@ -35,7 +35,7 @@ function csvEscape(field: string): string {
   return needsQuotes ? '"' + field.split('"').join('""') + '"' : field;
 }
 
-export function BulkImportPage({ existingEntries, onImportEntries }: Props) {
+export function BulkImportPage({ existingEntries, onImportEntries, embedded = false }: Props) {
   const [csvText, setCsvText] = useState("");
   const [fileName, setFileName] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -118,7 +118,7 @@ export function BulkImportPage({ existingEntries, onImportEntries }: Props) {
 
   return (
     <div>
-      <PageHeader
+      {!embedded && (<PageHeader
         title="Import en masse Excel / CSV"
         subtitle="1) Téléchargez le modèle et remplissez-le dans Excel  ·  2) Déposez le fichier ici  ·  3) Contrôlez l'aperçu puis importez en brouillons. Les lignes sont regroupées en écritures (Date + Journal + Pièce/Référence) et chaque écriture est vérifiée débit = crédit par packages/import-engine."
         right={
@@ -126,7 +126,7 @@ export function BulkImportPage({ existingEntries, onImportEntries }: Props) {
             ⬇ Modèle CSV
           </button>
         }
-      />
+      />)}
 
       <div className="card p-5">
         <div

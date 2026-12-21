@@ -1,19 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import {
-  Banknote, Bell, BookCopy, BookOpen, FilePlus, FileUp, Landmark, LayoutGrid, ListTree,
+  Banknote, Bell, BookCopy, BookOpen, FileUp, Landmark, LayoutGrid, ListTree,
   LogOut, Moon, Plus, Scale, Search, Settings, Sun,
 } from "lucide-react";
 import { DEMO_ORG } from "../../lib/demo-data";
 import { useTheme } from "../../lib/theme";
 
-export type PageKey = "dashboard" | "journal" | "banque" | "import" | "balance" | "grand-livre" | "comptes" | "edi" | "paie";
+export type PageKey = "dashboard" | "journal" | "banque" | "balance" | "grand-livre" | "comptes" | "edi" | "paie";
 
 const NAV: Array<{ key: PageKey; label: string; icon: typeof LayoutGrid }> = [
   { key: "dashboard", label: "Tableau de bord", icon: LayoutGrid },
   { key: "journal", label: "Journal", icon: BookOpen },
   { key: "banque", label: "Banque", icon: Landmark },
-  { key: "import", label: "Import Excel", icon: FilePlus },
   { key: "balance", label: "Balance", icon: Scale },
   { key: "grand-livre", label: "Grand Livre", icon: BookCopy },
   { key: "comptes", label: "Plan comptable", icon: ListTree },
@@ -21,19 +20,27 @@ const NAV: Array<{ key: PageKey; label: string; icon: typeof LayoutGrid }> = [
   { key: "paie", label: "Paie", icon: Banknote },
 ];
 
-/** Wide lime swoosh sweeping under the active item, like the reference. */
+/** Lime dome swooping OVER the active nav item (reference design). */
 function NavSwoosh({ activeIndex, total }: { activeIndex: number; total: number }) {
   const center = ((activeIndex + 0.5) / total) * 100;
-  const start = Math.max(center - 9, 0.5);
-  const end = Math.min(center + 17, 99.5);
+  const start = Math.max(center - 11, 0.5);
+  const end = Math.min(center + 11, 99.5);
   return (
-    <svg className="pointer-events-none absolute -bottom-[9px] left-0 h-[16px] w-full overflow-visible" viewBox="0 0 100 16" preserveAspectRatio="none" aria-hidden="true">
+    <svg className="pointer-events-none absolute -top-[14px] left-0 h-[20px] w-full overflow-visible" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">
       <path
-        d={`M ${start} 2 Q ${center} 15 ${end} 6`}
+        d={`M ${start} 19 Q ${center} -3 ${end} 19`}
         fill="none" stroke="#a3e635" strokeWidth="2.2" strokeLinecap="round" vectorEffect="non-scaling-stroke"
       />
     </svg>
   );
+}
+
+const FR_WEEKDAYS = ["DIM.", "LUN.", "MAR.", "MER.", "JEU.", "VEN.", "SAM."];
+export const FR_MONTHS = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
+
+/** "LUN. 21 Décembre 2026" — page subtitle prefix used across the app (reference). */
+export function frDateLabel(d: Date = new Date()): string {
+  return `${FR_WEEKDAYS[d.getDay()]} ${d.getDate()} ${FR_MONTHS[d.getMonth()]} ${d.getFullYear()}`;
 }
 
 type Props = {
@@ -87,7 +94,7 @@ export function AppShell({ page, onNavigate, onSignOut, children }: Props) {
           </div>
 
           <nav
-            className="relative order-3 flex max-w-full items-stretch gap-0.5 overflow-x-auto rounded-full border border-slate-200/80 bg-white px-2 py-1.5 shadow-[0_2px_16px_rgba(16,24,60,0.06)] lg:order-none lg:mx-auto"
+            className="relative order-3 mt-1 flex max-w-full items-stretch gap-0.5 overflow-x-auto rounded-full border border-slate-200/80 bg-white px-2 py-1.5 shadow-[0_2px_16px_rgba(16,24,60,0.06)] lg:order-none lg:mx-auto"
             aria-label="Principal"
           >
             {NAV.map((item) => {
@@ -97,13 +104,13 @@ export function AppShell({ page, onNavigate, onSignOut, children }: Props) {
                 <button
                   key={item.key}
                   onClick={() => go(item.key)}
-                  className={`relative flex shrink-0 flex-col items-center gap-1 rounded-full px-3 py-1 transition sm:px-3.5 ${
+                  className={`relative flex shrink-0 flex-col items-center gap-1 rounded-full px-3.5 py-1.5 transition sm:px-4 ${
                     active ? "text-slate-900" : "text-slate-500 hover:text-slate-900"
                   }`}
                   aria-current={active ? "page" : undefined}
                 >
-                  <Icon className={`h-[18px] w-[18px] ${active ? "text-[#65a30d]" : ""}`} strokeWidth={active ? 2.3 : 1.9} />
-                  <span className={`whitespace-nowrap text-[10.5px] leading-none ${active ? "font-bold" : "font-medium"}`}>{item.label}</span>
+                  <Icon className={`h-5 w-5 ${active ? "fill-[#84cc16] text-[#65a30d]" : ""}`} strokeWidth={active ? 2.3 : 1.9} />
+                  <span className={`whitespace-nowrap text-[11px] leading-none ${active ? "font-bold" : "font-medium"}`}>{item.label}</span>
                 </button>
               );
             })}

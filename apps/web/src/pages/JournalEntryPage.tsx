@@ -4,7 +4,7 @@ import { ACCOUNTS } from "../lib/demo-data";
 import { JournalGrid } from "../components/journal-grid/JournalGrid";
 import { Printer } from "lucide-react";
 import { DEMO_ORG } from "../lib/demo-data";
-import { PageHeader } from "../components/layout/AppShell";
+import { frDateLabel, PageHeader } from "../components/layout/AppShell";
 
 type Props = {
   entries: DemoEntry[];
@@ -17,14 +17,20 @@ export function JournalEntryPage({ entries, onPosted, onReverse }: Props) {
     <div>
       <PageHeader
         title="Journal de saisie"
-        subtitle="Le flux rapide de Libremen, reconstruit en TypeScript : date JJMM, Espace pour le n° de pièce et la répétition du libellé, « = » pour équilibrer. La validation est bloquante tant que Débit ≠ Crédit."
+        subtitle={`${frDateLabel()} · Date JJMM · Espace n° de pièce / libellé · « = » pour équilibrer`}
         right={
-          <button onClick={() => window.print()} className="flex items-center gap-1.5 rounded-full bg-navy px-4 py-2.5 text-sm font-bold text-white shadow transition hover:brightness-150">
-            <Printer className="h-4 w-4" /> Exporter PDF
-          </button>
+          <>
+            <button onClick={() => window.print()} className="flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50">
+              <Printer className="h-4 w-4" /> Exporter PDF
+            </button>
+            <button onClick={() => { const g = document.getElementById("journal-saisie"); g?.scrollIntoView({ behavior: "smooth", block: "center" }); window.setTimeout(() => g?.querySelector<HTMLInputElement>("input")?.focus(), 350); }}
+              className="rounded-full bg-[#8fe14a] px-5 py-2.5 text-sm font-medium text-slate-900 shadow-[0_4px_16px_rgba(120,200,40,0.35)] transition hover:brightness-95">
+              Nouvelle pièce
+            </button>
+          </>
         }
       />
-      <div className="no-print">
+      <div className="no-print" id="journal-saisie">
         <JournalGrid accounts={ACCOUNTS} journals={JOURNALS} fiscalYear={FISCAL_YEAR} existingEntries={entries} onPosted={onPosted} />
       </div>
 

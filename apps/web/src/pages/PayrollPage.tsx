@@ -1,14 +1,16 @@
 import { useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Printer, Search, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CircleCheck, Download, Lock, Printer, Search, ShoppingBag, Trash2 } from "lucide-react";
 import {
   PRIMES_CATALOG, buildPayrollJournalLines, computePayroll,
   type PayrollPrimeCatalogEntry, type PayrollPrimeInput,
 } from "@kessef/ma-payroll";
 import { DEMO_ORG, type DemoEntry } from "../lib/demo-data";
-import { PageHeader, type PageKey } from "../components/layout/AppShell";
+import { frDateLabel, PageHeader, type PageKey } from "../components/layout/AppShell";
 
 const nf2 = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const mad = (centimes: number) => `${nf2.format(centimes / 100)} MAD`;
+const num = (centimes: number) => nf2.format(centimes / 100);
+const nf0 = new Intl.NumberFormat("fr-FR");
 const toCentimes = (v: string) => Math.round((Number(v.replace(",", ".")) || 0) * 100);
 
 const STEPS = ["Société", "Employé", "Primes", "Déductions", "Bulletin"] as const;
@@ -135,7 +137,19 @@ export function PayrollPage({ onPosted, onNavigate }: Props) {
     <div>
       <PageHeader
         title="Gestion de la paie"
-        subtitle="Assistant de paie marocaine 2026 (CNSS 4,48 % plafonnée, AMO 2,26 %, frais professionnels 20 %, barème IR) — le bulletin généré se comptabilise en un clic dans le journal (6171 / 4211 / 4441 / 44525)."
+        subtitle={`${frDateLabel()} · ${DEMO_ORG.legalName} · CNSS 4,48 % plafonnée · AMO 2,26 % · Comptabilisation 6171 / 4211 / 4441 / 44525`}
+        right={step === 4 ? (
+          <>
+            <button type="button" onClick={() => window.print()}
+              className="flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50">
+              <Printer className="h-4 w-4" /> Imprimer / PDF
+            </button>
+            <button type="button" onClick={postToJournal} disabled={postedConfirmation !== null}
+              className="flex items-center gap-1.5 rounded-full bg-[#8fe14a] px-5 py-2.5 text-sm font-bold text-slate-900 shadow-[0_4px_16px_rgba(120,200,40,0.35)] transition hover:brightness-95 disabled:opacity-60">
+              <Check className="h-4 w-4" strokeWidth={3} /> {postedConfirmation ? "Comptabilisée ✓" : "Comptabiliser dans le journal"}
+            </button>
+          </>
+        ) : undefined}
       />
 
       {/* Step progress */}
@@ -147,7 +161,7 @@ export function PayrollPage({ onPosted, onNavigate }: Props) {
               <button
                 onClick={() => i < step && setStep(i)}
                 className={`flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition ${
-                  state === "active" ? "bg-navy text-white" : state === "done" ? "bg-lime-brand text-ink hover:brightness-95" : "bg-white text-slate-500 shadow-sm"
+                  state === "active" ? "bg-white text-slate-900 shadow-sm ring-1 ring-slate-200" : state === "done" ? "bg-[#8fe14a] text-slate-900 hover:brightness-95" : "bg-white text-slate-500 shadow-sm"
                 }`}
               >
                 <span className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold ${state === "active" ? "bg-lime-brand text-ink" : state === "done" ? "bg-ink text-lime-brand" : "bg-slate-100 text-slate-500"}`}>
@@ -161,7 +175,7 @@ export function PayrollPage({ onPosted, onNavigate }: Props) {
         })}
       </div>
 
-      <div className="card p-6 sm:p-7">
+      <div className={step === 4 ? "" : "card p-6 sm:p-7"}>
         {step === 0 && (
           <div className="no-print">
             <h2 className="text-lg font-bold text-slate-900">1 · Informations de la société</h2>
@@ -316,19 +330,6 @@ export function PayrollPage({ onPosted, onNavigate }: Props) {
 
         {step === 4 && (
           <div>
-            <div className="no-print mb-4 flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-bold text-slate-900">5 · Bulletin de paie — {moisLabel}</h2>
-              <span className="ml-auto flex gap-2">
-                <button type="button" onClick={() => window.print()}
-                  className="flex items-center gap-1.5 rounded-full border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
-                  <Printer className="h-4 w-4" /> Imprimer / PDF
-                </button>
-                <button type="button" onClick={postToJournal} disabled={postedConfirmation !== null}
-                  className="flex items-center gap-1.5 rounded-full bg-lime-brand px-4 py-2 text-sm font-bold text-ink transition hover:brightness-95 disabled:opacity-60">
-                  <Check className="h-4 w-4" strokeWidth={3} /> {postedConfirmation ? "Comptabilisée ✓" : "Comptabiliser dans le journal"}
-                </button>
-              </span>
-            </div>
             {postedConfirmation && (
               <div className="no-print mb-4 flex flex-wrap items-center gap-3 rounded-2xl bg-lime-soft px-4 py-3 text-sm font-medium text-slate-800">
                 <span>Écriture <strong className="font-mono">{postedConfirmation}</strong> comptabilisée (6171 / 4211 / 4441 / 44525, équilibrée).</span>
@@ -338,79 +339,170 @@ export function PayrollPage({ onPosted, onNavigate }: Props) {
               </div>
             )}
 
-            {/* Bulletin (zone imprimable) */}
-            <div className="rounded-2xl border border-slate-200 p-6">
-              <div className="flex flex-wrap items-start gap-3 border-b border-slate-200 pb-4">
-                <div>
-                  <p className="text-base font-extrabold text-slate-900">{company.raisonSociale}</p>
-                  <p className="text-xs text-slate-500">
-                    ICE {company.ice} · IF {company.if_} · RC {company.rc} · CNSS {company.cnssEmployeur}<br />
-                    {company.adresse}
+            <div className="no-print mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              {[
+                {
+                  icon: Lock, label: "Total brut global", value: num(result.brutGlobalCentimes),
+                  meta: `Base ${nf0.format(Math.round(salaireBaseCentimes / 100))} + ${nf0.format(Math.round((result.brutGlobalCentimes - salaireBaseCentimes) / 100))}`,
+                  visual: (
+                    <span className="flex h-7 items-end gap-[3px]">
+                      {[salaireBaseCentimes, result.primeAncienneteCentimes, ...addedPrimes.map((pr) => pr.amountCentimes)].map((v, i) => (
+                        <span key={i} className="w-[3.5px] rounded-full bg-slate-700" style={{ height: `${Math.max(16, Math.min(100, (v / Math.max(result.brutGlobalCentimes, 1)) * 240))}%` }} />
+                      ))}
+                    </span>
+                  ),
+                },
+                {
+                  icon: Download, label: "Retenues sociales", value: num(result.totalCotisationsSalarieCentimes), meta: "CNSS + AMO",
+                  visual: (<svg viewBox="0 0 122 28" className="h-6 w-[104px]" aria-hidden="true"><path d="M 1 14 q 6 -11 12 0 q 6 11 12 0 q 6 -11 12 0 q 6 11 12 0 q 6 -11 12 0 q 6 11 12 0 q 6 -11 12 0" fill="none" stroke="#374151" strokeWidth="1.6" strokeLinecap="round" /></svg>),
+                },
+                {
+                  icon: CircleCheck, label: "IR retenu à la source", value: num(result.irMensuelCentimes), meta: "Barème 2026",
+                  visual: (
+                    <svg viewBox="0 0 80 28" className="h-6 w-[84px]" aria-hidden="true">
+                      <path d="M 2 20 Q 16 8 30 15 T 58 10 T 78 14" fill="none" stroke="#374151" strokeWidth="1.6" strokeLinecap="round" />
+                      <circle cx="30" cy="13" r="2.4" fill="#111827" /><circle cx="58" cy="10" r="2.4" fill="#111827" />
+                    </svg>
+                  ),
+                },
+                {
+                  icon: ShoppingBag, label: "NET À PAYER", value: num(result.netPayerCentimes), meta: `MAD · ${moisLabel}`,
+                  visual: (
+                    <span className="flex items-center gap-1.5">
+                      {[0, 1, 2, 3].map((i) => (
+                        <span key={i} className="h-2.5 w-2.5 rounded-full border border-slate-400 bg-transparent" />
+                      ))}
+                      <span className="h-2.5 w-2.5 rounded-full border border-slate-800 bg-slate-800" />
+                    </span>
+                  ),
+                },
+              ].map((kpi) => {
+                const Icon = kpi.icon;
+                return (
+                  <div key={kpi.label} className="card p-5">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-[13px] font-normal text-slate-600">{kpi.label}</p>
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#f1f2f4] text-slate-600">
+                        <Icon className="h-4 w-4" strokeWidth={2} />
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[27px] font-medium leading-tight tracking-tight text-slate-900">{kpi.value}</p>
+                    <div className="mt-4 flex items-end justify-between gap-2">
+                      <div className="flex h-7 items-end">{kpi.visual}</div>
+                      <p className="text-[12px] font-normal text-slate-500">{kpi.meta}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="grid items-start gap-4 xl:grid-cols-[1.35fr_1fr]">
+              <section className="rounded-[2rem] bg-[linear-gradient(160deg,#ede9fb_0%,#f5e9f7_48%,#fbd7ee_100%)] p-[6px] shadow-[0_10px_36px_rgba(203,160,230,0.30)]">
+                <div className="card !rounded-[1.65rem] p-6">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h3 className="text-[17px] font-semibold text-slate-900">5 · Bulletin de paie — {moisLabel}</h3>
+                    <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Bulletin de paie · {moisLabel}</p>
+                  </div>
+
+                  <div className="mt-4 grid gap-3 rounded-2xl border border-slate-200 p-4 text-[13px] sm:grid-cols-2">
+                    <div>
+                      <p className="font-bold text-slate-900">{company.raisonSociale}</p>
+                      <p className="mt-0.5 text-slate-500">ICE {company.ice} · IF {company.if_} · RC {company.rc}</p>
+                      <p className="text-slate-500">{company.adresse}</p>
+                    </div>
+                    <div className="text-slate-600 sm:border-l sm:border-slate-200 sm:pl-4">
+                      <p>Salarié : <strong className="text-slate-900">{employeeFullName}</strong> · Matricule : {employee.matricule} · Embauche : {employee.dateEmbauche}</p>
+                      <p className="mt-0.5">Catégorie : {employee.cadre} · Situation : {employee.situationFamiliale} · Enfants à charge : {employee.nbEnfants}</p>
+                    </div>
+                  </div>
+
+                  <table className="mt-3 w-full text-sm">
+                    <tbody>
+                      <tr className="border-b border-slate-100">
+                        <td className="py-2">Salaire de base</td>
+                        <td className="py-2 text-right font-mono">{mad(salaireBaseCentimes)}</td>
+                      </tr>
+                      {addedPrimes.map((pr) => (
+                        <tr key={pr.key} className="border-b border-slate-100">
+                          <td className="py-2">{pr.name}</td>
+                          <td className="py-2 text-right font-mono">{mad(pr.amountCentimes)}</td>
+                        </tr>
+                      ))}
+                      {result.primeAncienneteCentimes > 0 && (
+                        <tr className="border-b border-slate-100">
+                          <td className="py-2">Prime d'ancienneté ({result.ancienneteAns} ans — {(result.ancienneteBp / 100).toLocaleString("fr-FR")}%)</td>
+                          <td className="py-2 text-right font-mono">{mad(result.primeAncienneteCentimes)}</td>
+                        </tr>
+                      )}
+                      <tr className="border-b border-slate-200 font-bold">
+                        <td className="py-2.5">Total brut global</td>
+                        <td className="py-2.5 text-right font-mono">{mad(result.brutGlobalCentimes)}</td>
+                      </tr>
+                      <tr>
+                        <td className="py-2">CNSS salarié (4,48 % — base plafonnée {mad(result.baseCnssCentimes)})</td>
+                        <td className="py-2 text-right font-mono text-red-700">- {mad(result.cnssSalarieCentimes)}</td>
+                      </tr>
+                      <tr>
+                        <td className="py-2">AMO salarié (2,26 %)</td>
+                        <td className="py-2 text-right font-mono text-red-700">- {mad(result.amoSalarieCentimes)}</td>
+                      </tr>
+                      <tr className="border-b border-slate-100">
+                        <td className="py-2">IR retenu à la source (barème 2026)</td>
+                        <td className="py-2 text-right font-mono text-red-700">- {mad(result.irMensuelCentimes)}</td>
+                      </tr>
+                      <tr>
+                        <td className="py-2.5 text-base font-extrabold text-slate-900">NET À PAYER</td>
+                        <td className="py-2.5 text-right font-mono text-base font-extrabold text-slate-900">{mad(result.netPayerCentimes)}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  <p className="mt-3 text-[12px] text-slate-500">
+                    Charges patronales (CNSS 8,98 % + AMO 4,52 % + formation 1,60 %) : {mad(result.cotisationsPatronalesCentimes)} · Coût total pour l'employeur : {mad(result.coutTotalCentimes)}
                   </p>
                 </div>
-                <div className="ml-auto text-right">
-                  <p className="text-sm font-bold uppercase tracking-wide text-slate-700">Bulletin de paie</p>
-                  <p className="text-xs text-slate-500">{moisLabel}</p>
+              </section>
+
+              <aside className="card no-print p-6">
+                <h3 className="text-[17px] font-semibold text-slate-900">Paramètres du calcul</h3>
+                <div className="mt-4 space-y-4 text-[13px]">
+                  <div>
+                    <p className="font-semibold text-slate-800">1 · Société</p>
+                    <p className="mt-0.5 text-slate-500">{company.raisonSociale} · RC {company.rc}</p>
+                  </div>
+                  <div>
+                    <p className="font-semibold text-slate-800">2 · Employé</p>
+                    <p className="mt-0.5 text-slate-500">{employeeFullName} · CNSS {employee.cnssSalarie || "—"} · Mutuelle {employee.mutuelle || "—"}</p>
+                  </div>
+                  <div>
+                    <p className="font-semibold text-slate-800">3 · Primes (95 au catalogue)</p>
+                    <p className="mt-0.5 text-slate-500">
+                      {addedPrimes.length === 0 && result.primeAncienneteCentimes === 0
+                        ? "Aucune prime ajoutée"
+                        : [...addedPrimes.map((pr) => `${pr.name} : ${mad(pr.amountCentimes)}`), ...(result.primeAncienneteCentimes > 0 ? [`Prime d'ancienneté (${result.ancienneteAns} ans) : ${mad(result.primeAncienneteCentimes)}`] : [])].join(" · ")}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="font-semibold text-slate-800">4 · Déductions</p>
+                    <p className="mt-0.5 text-slate-500">
+                      Frais pro. {mad(result.fraisProCentimes)} · Charges de famille {mad(result.deductionFamilialeCentimes)} · RNI {mad(result.rniMensuelCentimes)}
+                    </p>
+                  </div>
                 </div>
-              </div>
-              <div className="grid gap-2 border-b border-slate-200 py-3 text-[13px] sm:grid-cols-3">
-                <p><span className="text-slate-400">Salarié : </span><strong>{employeeFullName}</strong></p>
-                <p><span className="text-slate-400">Matricule : </span>{employee.matricule}</p>
-                <p><span className="text-slate-400">Embauche : </span>{employee.dateEmbauche}</p>
-                <p><span className="text-slate-400">Catégorie : </span>{employee.cadre}</p>
-                <p><span className="text-slate-400">Situation : </span>{employee.situationFamiliale}</p>
-                <p><span className="text-slate-400">Enfants à charge : </span>{employee.nbEnfants}</p>
-              </div>
-              <table className="mt-3 w-full text-sm">
-                <tbody>
-                  <tr className="border-b border-slate-100">
-                    <td className="py-2">Salaire de base</td>
-                    <td className="py-2 text-right font-mono">{mad(salaireBaseCentimes)}</td>
-                  </tr>
-                  {addedPrimes.map((p) => (
-                    <tr key={p.key} className="border-b border-slate-100">
-                      <td className="py-2">{p.name}</td>
-                      <td className="py-2 text-right font-mono">{mad(p.amountCentimes)}</td>
-                    </tr>
-                  ))}
-                  {result.primeAncienneteCentimes > 0 && (
-                    <tr className="border-b border-slate-100">
-                      <td className="py-2">Prime d'ancienneté ({result.ancienneteAns} ans — {(result.ancienneteBp / 100).toLocaleString("fr-FR")}%)</td>
-                      <td className="py-2 text-right font-mono">{mad(result.primeAncienneteCentimes)}</td>
-                    </tr>
-                  )}
-                  <tr className="border-b border-slate-200 font-bold">
-                    <td className="py-2.5">Total brut global</td>
-                    <td className="py-2.5 text-right font-mono">{mad(result.brutGlobalCentimes)}</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2">CNSS salarié (4,48 % — base plafonnée {mad(result.baseCnssCentimes)})</td>
-                    <td className="py-2 text-right font-mono text-red-700">− {mad(result.cnssSalarieCentimes)}</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2">AMO salarié (2,26 %)</td>
-                    <td className="py-2 text-right font-mono text-red-700">− {mad(result.amoSalarieCentimes)}</td>
-                  </tr>
-                  <tr className="border-b border-slate-100">
-                    <td className="py-2">IR retenu à la source (barème 2026)</td>
-                    <td className="py-2 text-right font-mono text-red-700">− {mad(result.irMensuelCentimes)}</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2.5 text-base font-extrabold text-slate-900">NET À PAYER</td>
-                    <td className="py-2.5 text-right font-mono text-base font-extrabold text-slate-900">{mad(result.netPayerCentimes)}</td>
-                  </tr>
-                </tbody>
-              </table>
-              <p className="mt-3 rounded-xl bg-slate-50 px-4 py-2.5 text-[12px] text-slate-600">
-                Charges patronales (CNSS 8,98 % + AMO 4,52 % + formation 1,60 %) : <strong>{mad(result.cotisationsPatronalesCentimes)}</strong> · Coût total pour l'employeur : <strong>{mad(result.coutTotalCentimes)}</strong>
-              </p>
+                <div className="mt-5 flex items-center gap-3 border-t border-slate-100 pt-4">
+                  <button type="button" onClick={() => setStep(3)}
+                    className="flex items-center gap-1.5 rounded-full border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
+                    <ArrowLeft className="h-4 w-4" /> Retour
+                  </button>
+                  <span className="text-sm font-medium text-slate-500">Étape 5 / 5 — Bulletin</span>
+                </div>
+              </aside>
             </div>
           </div>
         )}
       </div>
 
       {/* Navigation wizard */}
-      <div className="no-print mt-5 flex items-center gap-2">
+      <div className={`no-print mt-5 flex items-center gap-2 ${step === 4 ? "hidden" : ""}`}>
         <button type="button" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0}
           className="flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-40">
           <ArrowLeft className="h-4 w-4" /> Retour

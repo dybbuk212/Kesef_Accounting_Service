@@ -1,33 +1,23 @@
 import { useMemo, useState } from "react";
 import {
-  autoMatch,
-  formatCentimesToMad,
-  suggestBankMatches,
-  summarizeReconciliation,
+  autoMatch, formatCentimesToMad, suggestBankMatches, summarizeReconciliation,
   type LedgerBankLineInput,
 } from "@kessef/ledger-engine";
-import { DEMO_BANK_ACCOUNT, type DemoBankLine, type DemoEntry } from "../lib/demo-data";
-import { OrgPills, PageHeader } from "../components/layout/AppShell";
+import { CircleCheck, Download, Lock, ShoppingBag } from "lucide-react";
+import { DEMO_BANK_ACCOUNT, DEMO_ORG, type DemoBankLine, type DemoEntry } from "../lib/demo-data";
+import { frDateLabel, PageHeader, type PageKey } from "../components/layout/AppShell";
+import { BulkImportPage } from "./BulkImportPage";
 
 type Props = {
   entries: DemoEntry[];
   bankLines: DemoBankLine[];
-  onConfirmMatch: (bankLineId: string, ledgerLineId: string) => string; // returns lettrage code
+  onConfirmMatch: (bankLineId: string, ledgerLineId: string) => string;
   onUnmatch: (bankLineId: string) => void;
   onAddBankLines: (lines: DemoBankLine[]) => void;
+  existingEntries: DemoEntry[];
+  onImportEntries: (entries: DemoEntry[]) => void;
+  onNavigate: (p: PageKey) => void;
 };
-
-function Kpi({ value, label, icon }: { value: string; label: string; icon: string }) {
-  return (
-    <div className="card flex items-start justify-between gap-3 p-6">
-      <div>
-        <div className="text-[30px] font-semibold leading-none tracking-tight text-[#141414]">{value}</div>
-        <div className="mt-2.5 text-[13px] text-slate-500">{label}</div>
-      </div>
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#141414] text-lg text-white">{icon}</span>
-    </div>
-  );
-}
 
 export function ledgerBankLines(entries: DemoEntry[], glAccountCode = "5141"): LedgerBankLineInput[] {
   return entries
@@ -43,10 +33,44 @@ export function ledgerBankLines(entries: DemoEntry[], glAccountCode = "5141"): L
     );
 }
 
-export function BankReconciliationPage({ entries, bankLines, onConfirmMatch, onUnmatch, onAddBankLines }: Props) {
+/** Mini bar sparkline (KPI card 1). */
+function BarSpark({ values }: { values: number[] }) {
+  const max = Math.max(...values.map(Math.abs), 1);
+  return (
+    <div className="flex h-7 items-end gap-[3px]" aria-hidden="true">
+      {values.map((v, i) => (
+        <span key={i} className="w-[3.5px] rounded-full bg-slate-700" style={{ height: `${Math.max(14, (Math.abs(v) / max) * 100)}%` }} />
+      ))}
+    </div>
+  );
+}
+
+/** Sine-loop sparkline (KPI card 2). */
+function WaveSpark() {
+  let d = "M 1 14";
+  for (let i = 0; i < 5; i++) d += " q 6 -13 12 0 q 6 13 12 0";
+  return (
+    <svg viewBox="0 0 122 28" className="h-6 w-[104px]" aria-hidden="true">
+      <path d={d} fill="none" stroke="#374151" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function DotsSpark({ filledFromLeft = 4 }: { filledFromLeft?: number }) {
+  return (
+    <span className="flex items-center gap-1.5" aria-hidden="true">
+      {[0, 1, 2, 3, 4].map((i) => (
+        <span key={i} className={`h-2.5 w-2.5 rounded-full border ${i === filledFromLeft ? "border-slate-800 bg-slate-800" : "border-slate-400 bg-transparent"}`} />
+      ))}
+    </span>
+  );
+}
+
+export function BankReconciliationPage({ entries, bankLines, onConfirmMatch, onUnmatch, onAddBankLines, existingEntries, onImportEntries, onNavigate }: Props) {
   const [notice, setNotice] = useState<string | null>(null);
   const [csvText, setCsvText] = useState("");
   const [manual, setManual] = useState({ date: "2026-12-21", label: "", amount: "" });
+  const [month, setMonth] = useState("2026-12");
 
   const ledgerLines = useMemo(() => ledgerBankLines(entries, DEMO_BANK_ACCOUNT.glAccountCode), [entries]);
   const summary = useMemo(() => summarizeReconciliation(bankLines), [bankLines]);
@@ -57,8 +81,7 @@ export function BankReconciliationPage({ entries, bankLines, onConfirmMatch, onU
     for (const s of suggestions) if (!map.has(s.bankLineId)) map.set(s.bankLineId, s);
     return map;
   }, [suggestions]);
-
-  const bankById = new Map(bankLines.map((b) => [b.id, b]));
+  const candidateCount = new Set(suggestions.map((s) => s.bankLineId)).size;
   const ledgerById = new Map(ledgerLines.map((l) => [l.id, l]));
 
   function runAutoMatch() {
@@ -104,149 +127,219 @@ export function BankReconciliationPage({ entries, bankLines, onConfirmMatch, onU
     setNotice("✓ Ligne de relevé ajoutée.");
   }
 
+  const kpis = [
+    {
+      icon: Lock, label: "Montant net non rapproché", value: formatCentimesToMad(summary.unmatchedAmountCentimes), meta: "MAD",
+      visual: <BarSpark values={bankLines.map((b) => b.amountCentimes)} />,
+    },
+    {
+      icon: Download, label: "Lignes de relevé importées", value: `${summary.bankLineCount}`, meta: `${summary.unmatchedCount} non rapprochées`,
+      visual: <WaveSpark />,
+    },
+    {
+      icon: CircleCheck, label: "Rapprochées avec les livres", value: `${summary.matchedPercent}%`, meta: `${summary.matchedCount} / ${summary.bankLineCount}`,
+      visual: (
+        <svg viewBox="0 0 80 28" className="h-6 w-[84px]" aria-hidden="true">
+          <path d="M 2 22 Q 18 6 34 16 T 78 10" fill="none" stroke="#374151" strokeWidth="1.6" strokeLinecap="round" />
+          <circle cx="34" cy="14" r="2.4" fill="#111827" />
+          <circle cx="78" cy="10" r="2.4" fill="#111827" />
+        </svg>
+      ),
+    },
+    {
+      icon: ShoppingBag, label: "Écritures 5141 non lettrées", value: `${openLedgerCount}`, meta: "à rapprocher",
+      visual: <DotsSpark filledFromLeft={4} />,
+    },
+  ];
+
   return (
     <div>
       <PageHeader
-        title="Rapprochement bancaire"
-        subtitle="Le relevé de la banque face aux écritures des livres (compte 5141). Kessef propose les correspondances par montant exact, date et libellé — vous validez, les deux lignes sont lettrées ensemble."
-        right={<span className="rounded-full bg-white px-3.5 py-1.5 font-mono text-[13px] font-medium shadow-sm">{DEMO_BANK_ACCOUNT.code} · 5141</span>}
+        title="Banque"
+        subtitle={`${frDateLabel()} · ${DEMO_ORG.legalName} · MAD · ${DEMO_ORG.rcCity}`}
+        right={
+          <>
+            <div className="relative">
+              <select value={month} onChange={(e) => setMonth(e.target.value)} aria-label="Période"
+                className="appearance-none rounded-full border border-slate-200/70 bg-white py-2.5 pl-5 pr-10 text-sm font-medium text-slate-800 shadow-[0_2px_14px_rgba(16,24,60,0.05)]">
+                <option value="2026-10">Octobre 2026</option>
+                <option value="2026-11">Novembre 2026</option>
+                <option value="2026-12">Décembre 2026</option>
+              </select>
+              <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500">▾</span>
+            </div>
+            <button onClick={runAutoMatch} className="rounded-full bg-[#8fe14a] px-5 py-2.5 text-sm font-medium text-slate-900 shadow-[0_4px_16px_rgba(120,200,40,0.35)] transition hover:brightness-95">
+              Rapprochement automatique
+            </button>
+          </>
+        }
       />
-      <OrgPills />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Kpi value={String(summary.bankLineCount)} label="Lignes de relevé importées" icon="▤" />
-        <Kpi value={`${summary.matchedCount} (${summary.matchedPercent}%)`} label="Rapprochées avec les livres" icon="✓" />
-        <Kpi value={String(summary.unmatchedCount)} label="Non rapprochées" icon="⚠" />
-        <Kpi value={formatCentimesToMad(summary.unmatchedAmountCentimes)} label="Montant net non rapproché (MAD)" icon="◉" />
-        <Kpi value={String(openLedgerCount)} label="Écritures 5141 non lettrées" icon="◎" />
-        <Kpi value="11 sec" label="Rapprochement automatique (vs ~2 h à la main)" icon="◷" />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {kpis.map((kpi) => {
+          const Icon = kpi.icon;
+          return (
+            <div key={kpi.label} className="card p-5">
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-[13px] font-normal text-slate-600">{kpi.label}</p>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#f1f2f4] text-slate-600">
+                  <Icon className="h-4 w-4" strokeWidth={2} />
+                </span>
+              </div>
+              <p className="mt-1 text-[27px] font-medium leading-tight tracking-tight text-slate-900">{kpi.value}</p>
+              <div className="mt-4 flex items-end justify-between gap-2">
+                <div className="flex h-7 items-end">{kpi.visual}</div>
+                <p className="text-[12px] font-normal text-slate-500">{kpi.meta}</p>
+              </div>
+            </div>
+          );
+        })}
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2 rounded-full bg-[#e9ff9a] px-5 py-3 text-sm font-medium text-slate-800">
-        <span>✦</span>
-        <span>{suggestions.length ? `${new Set(suggestions.map((s) => s.bankLineId)).size} ligne(s) de relevé ont un candidat dans les livres — vérifiez puis approuvez.` : "Aucun candidat pour le moment : importez un relevé ou saisissez l'écriture manquante au journal."}</span>
-        <button onClick={runAutoMatch} className="ml-auto shrink-0 rounded-full bg-[#141414] px-4 py-1.5 text-[13px] font-semibold text-white">
-          Rapprochement automatique
-        </button>
-      </div>
-      {notice && <div className="mt-3 rounded-2xl bg-white px-4 py-3 text-sm font-medium text-slate-800 shadow-sm">{notice}</div>}
+      {notice && (
+        <div className="mt-4 rounded-full bg-lime-soft px-5 py-3 text-sm font-medium text-slate-800">{notice}</div>
+      )}
 
-      <div className="mt-5 grid gap-4 lg:grid-cols-2">
-        <section className="card p-5">
-          <h2 className="font-semibold">Importer un relevé (CSV collé)</h2>
-          <p className="mt-1 text-[13px] text-slate-500">Format : <span className="font-mono">date;libellé;montant</span> — montant signé (+ encaissement / − paiement), virgule décimale acceptée.</p>
+      <div className="mt-4 grid gap-4 xl:grid-cols-[1.35fr_1fr]">
+        {/* Correspondances proposées (carte pastel) */}
+        <section className="relative overflow-hidden rounded-[2rem] bg-[linear-gradient(160deg,#ede9fb_0%,#f5e9f7_48%,#fbd7ee_100%)] p-6 text-slate-900 shadow-[0_10px_36px_rgba(203,160,230,0.30)]">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 className="text-[17px] font-semibold">Correspondances proposées</h2>
+            <span className="rounded-full bg-[#d9f99d] px-2.5 py-0.5 text-[11px] font-semibold text-slate-800">Trouvées par Kessef</span>
+            <span className="ml-auto text-xs text-slate-500">{candidateCount} ligne{candidateCount > 1 ? "s" : ""} avec candidat</span>
+          </div>
+          <div className="scroll-thin mt-3 overflow-x-auto">
+            <table className="w-full min-w-[640px] text-left text-[13px]">
+              <thead>
+                <tr className="text-[11px] uppercase tracking-wide text-slate-500">
+                  <th className="pb-2 pr-3 font-medium">Relevé banque</th>
+                  <th className="pb-2 pr-3 text-right font-medium">Montant MAD</th>
+                  <th className="pb-2 pr-3 font-medium">Score</th>
+                  <th className="pb-2 pr-3 font-medium">Pourquoi</th>
+                  <th className="pb-2" />
+                </tr>
+              </thead>
+              <tbody>
+                {bankLines.filter((b) => !b.matchedLedgerLineId).map((bank) => {
+                  const best = bestByBank.get(bank.id);
+                  const ledger = best ? ledgerById.get(best.ledgerLineId) : undefined;
+                  return (
+                    <tr key={bank.id} className="border-t border-white/60">
+                      <td className="py-3 pr-3">
+                        <span className="font-semibold">{bank.label}</span>
+                        <span className="block text-xs text-slate-500">{bank.valueDate}{bank.reference ? ` · réf. ${bank.reference}` : ""}</span>
+                      </td>
+                      <td className="py-3 pr-3 text-right font-mono font-medium">{formatCentimesToMad(bank.amountCentimes)} MAD</td>
+                      <td className="py-3 pr-3">
+                        {best && ledger ? (
+                          <span>
+                            <span className="block font-mono text-xs font-semibold">{ledger.pieceNumber}</span>
+                            <span className="mt-1 flex items-center gap-2">
+                              <span className="h-2 w-16 overflow-hidden rounded-full bg-slate-900/15"><span className="block h-full bg-slate-900" style={{ width: `${best.score}%` }} /></span>
+                              <span className="font-mono text-xs font-semibold">{best.score}%</span>
+                            </span>
+                          </span>
+                        ) : (
+                          <span className="text-xs text-slate-500">Aucun candidat</span>
+                        )}
+                      </td>
+                      <td className="py-3 pr-3 text-xs text-slate-600">{best ? best.reasons.join(" · ") : "—"}</td>
+                      <td className="py-3">
+                        {best ? (
+                          <button onClick={() => confirmSuggestion(bank.id, best.ledgerLineId)}
+                            className="rounded-full bg-[#8fe14a] px-3.5 py-1.5 text-xs font-bold text-slate-900 shadow-sm transition hover:brightness-95">
+                            ✓ Approuver
+                          </button>
+                        ) : (
+                          <button onClick={() => onNavigate("journal")}
+                            className="rounded-full border border-slate-900/30 bg-white/60 px-3.5 py-1.5 text-xs font-semibold text-slate-800 transition hover:bg-white">
+                            Associer
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+                {summary.unmatchedCount === 0 && (
+                  <tr><td colSpan={5} className="py-6 text-center text-slate-600">Relevé entièrement rapproché.</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        {/* Importer un relevé */}
+        <section className="card p-6">
+          <h2 className="text-[17px] font-semibold text-slate-900">Importer un relevé (CSV collé)</h2>
+          <p className="mt-1 text-[13px] text-slate-500">
+            Format : <span className="font-mono">date;libellé;montant</span> — montant signé (+ encaissement / − paiement), virgule décimale acceptée.
+          </p>
           <textarea value={csvText} onChange={(e) => setCsvText(e.target.value)} rows={4}
             placeholder={"2026-12-22;Virement client Omar;2 450,00\n2026-12-22;Frais bancaires;-15,00"}
             className="mt-3 w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-[13px]" />
-          <button onClick={importCsv} className="mt-2 rounded-full bg-[#141414] px-5 py-2 text-sm font-semibold text-white">Importer les lignes</button>
-        </section>
-
-        <section className="card p-5">
-          <h2 className="font-semibold">Ajouter une ligne manuellement</h2>
-          <div className="mt-3 grid grid-cols-3 gap-2">
-            <input type="date" value={manual.date} onChange={(e) => setManual({ ...manual, date: e.target.value })}
-              className="rounded-xl border border-slate-300 px-3 py-2 font-mono text-sm" />
-            <input value={manual.label} onChange={(e) => setManual({ ...manual, label: e.target.value })} placeholder="Libellé"
-              className="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-            <input value={manual.amount} onChange={(e) => setManual({ ...manual, amount: e.target.value })} placeholder="-5100,00"
-              className="rounded-xl border border-slate-300 px-3 py-2 text-right font-mono text-sm" />
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <button onClick={importCsv} className="rounded-full bg-[#141414] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-black">
+              Importer les lignes
+            </button>
+            <span className="ml-auto flex flex-wrap items-center gap-2">
+              <input type="date" value={manual.date} onChange={(e) => setManual({ ...manual, date: e.target.value })} aria-label="Date de la ligne"
+                className="rounded-full border border-slate-300 px-3 py-2 font-mono text-[13px]" />
+              <input value={manual.label} onChange={(e) => setManual({ ...manual, label: e.target.value })} placeholder="Libellé" aria-label="Libellé de la ligne"
+                className="w-36 rounded-full border border-slate-300 px-3 py-2 text-[13px]" />
+              <input value={manual.amount} onChange={(e) => setManual({ ...manual, amount: e.target.value })} placeholder="-5100,00" aria-label="Montant de la ligne"
+                className="w-28 rounded-full border border-slate-300 px-3 py-2 text-right font-mono text-[13px]" />
+              <button onClick={addManual} className="rounded-full border border-slate-300 px-4 py-2 text-[13px] font-semibold text-slate-700 transition hover:bg-slate-50">
+                Ajouter
+              </button>
+            </span>
           </div>
-          <button onClick={addManual} className="mt-3 rounded-full border border-slate-300 px-5 py-2 text-sm font-medium hover:bg-slate-50">Ajouter au relevé</button>
-          <p className="mt-3 text-xs text-slate-400">En production : POST /api/ledger/bank/accounts/:id/lines (batch D1, dédup par external_id), puis POST .../reconciliation/auto-match.</p>
+          <p className="mt-3 text-xs text-slate-400">
+            Compte suivi : <span className="font-mono font-semibold">{DEMO_BANK_ACCOUNT.code} · 5141</span> — en production : POST /api/ledger/bank/accounts/:id/lines (batch D1, dédup par external_id), puis .../reconciliation/auto-match.
+          </p>
         </section>
       </div>
 
-      <section className="card mt-5 p-5">
-        <div className="mb-3 flex flex-wrap items-center gap-3">
-          <h2 className="text-xl font-semibold">Correspondances proposées</h2>
-          <span className="rounded-full bg-[#d9ff3f] px-2.5 py-0.5 text-[11px] font-semibold">Trouvées par Kessef</span>
-          <span className="ml-auto text-xs text-slate-500">✓ Approuver · la ligne est lettrée des deux côtés</span>
-        </div>
-        <div className="scroll-thin overflow-x-auto">
-          <table className="w-full min-w-[760px] text-left text-[13px]">
-            <thead>
-              <tr className="text-[11px] uppercase tracking-wide text-slate-400">
-                <th className="pb-2 pr-3 font-medium">Relevé banque</th>
-                <th className="pb-2 pr-3 font-medium">Montant MAD</th>
-                <th className="pb-2 pr-3 font-medium">Candidat dans les livres</th>
-                <th className="pb-2 pr-3 font-medium">Score</th>
-                <th className="pb-2 pr-3 font-medium">Pourquoi</th>
-                <th className="pb-2" />
-              </tr>
-            </thead>
-            <tbody>
-              {bankLines.filter((b) => !b.matchedLedgerLineId).map((bank) => {
-                const best = bestByBank.get(bank.id);
-                const ledger = best ? ledgerById.get(best.ledgerLineId) : undefined;
-                return (
-                  <tr key={bank.id} className={best ? "border-t border-[#eef9b8] bg-[#f7ffd9]" : "border-t border-slate-100"}>
-                    <td className="py-2.5 pr-3">
-                      <span className={best ? "font-semibold" : "text-slate-400"}>{best ? "● " : "○ "}</span>
-                      <span className="font-medium">{bank.label}</span>
-                      <span className="block text-xs text-slate-400">{bank.valueDate}{bank.reference ? ` · réf. ${bank.reference}` : ""}</span>
-                    </td>
-                    <td className={`py-2.5 pr-3 font-mono font-medium ${bank.amountCentimes < 0 ? "text-slate-600" : "text-emerald-700"}`}>
-                      {formatCentimesToMad(bank.amountCentimes)}
-                    </td>
-                    <td className="py-2.5 pr-3 text-slate-600">
-                      {ledger ? (<><span className="font-mono font-medium text-slate-900">{ledger.pieceNumber}</span> · {ledger.entryDate}<span className="block text-xs">{ledger.label}</span></>) : <span className="text-slate-400">Aucun candidat — écriture à saisir (journal BQ)</span>}
-                    </td>
-                    <td className="py-2.5 pr-3">
-                      {best && (
-                        <span className="flex items-center gap-2">
-                          <span className="h-2 w-16 overflow-hidden rounded-full bg-slate-200"><span className="block h-full bg-[#141414]" style={{ width: `${best.score}%` }} /></span>
-                          <span className="font-mono text-xs font-semibold">{best.score}%</span>
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-2.5 pr-3 text-xs text-slate-500">{best ? best.reasons.join(" · ") : "—"}</td>
-                    <td className="py-2.5">
-                      {best && (
-                        <button onClick={() => confirmSuggestion(bank.id, best.ledgerLineId)}
-                          className="rounded-full bg-[#141414] px-3.5 py-1.5 text-xs font-semibold text-white">✓ Approuver</button>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-              {summary.unmatchedCount === 0 && (
-                <tr><td colSpan={6} className="py-6 text-center text-slate-400">🎉 Relevé entièrement rapproché.</td></tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section className="card mt-5 p-5">
-        <h2 className="mb-3 text-lg font-semibold">Relevé complet</h2>
-        <div className="scroll-thin overflow-x-auto">
+      {/* Relevé complet */}
+      <section className="card mt-4 p-6">
+        <h2 className="text-[17px] font-semibold text-slate-900">Relevé complet</h2>
+        <div className="scroll-thin mt-3 overflow-x-auto">
           <table className="w-full min-w-[680px] text-left text-[13px]">
             <thead>
               <tr className="text-[11px] uppercase tracking-wide text-slate-400">
                 <th className="pb-2 pr-3 font-medium">Date</th><th className="pb-2 pr-3 font-medium">Libellé</th>
-                <th className="pb-2 pr-3 text-right font-medium">Montant</th><th className="pb-2 pr-3 font-medium">Statut</th><th className="pb-2" />
+                <th className="pb-2 pr-3 text-right font-medium">Montant MAD</th><th className="pb-2 pr-3 font-medium">Statut</th><th className="pb-2" />
               </tr>
             </thead>
             <tbody>
               {bankLines.map((b) => {
                 const ledger = b.matchedLedgerLineId ? ledgerById.get(b.matchedLedgerLineId) : undefined;
-                void bankById;
                 return (
                   <tr key={b.id} className="border-t border-slate-100">
-                    <td className="py-2 pr-3 font-mono">{b.valueDate}</td>
-                    <td className="py-2 pr-3">{b.label}{b.reference ? <span className="text-slate-400"> · {b.reference}</span> : null}</td>
-                    <td className={`py-2 pr-3 text-right font-mono font-medium ${b.amountCentimes < 0 ? "text-slate-600" : "text-emerald-700"}`}>{formatCentimesToMad(b.amountCentimes)}</td>
-                    <td className="py-2 pr-3">
+                    <td className="py-2.5 pr-3 font-mono">{b.valueDate}</td>
+                    <td className="py-2.5 pr-3">{b.label}{b.reference ? <span className="text-slate-400"> · {b.reference}</span> : null}</td>
+                    <td className="py-2.5 pr-3 text-right font-mono font-medium">{formatCentimesToMad(b.amountCentimes)}</td>
+                    <td className="py-2.5 pr-3">
                       {b.matchedLedgerLineId
-                        ? <span className="rounded-full bg-[#d9ff3f] px-2.5 py-0.5 text-[11px] font-semibold">{ledger?.pieceNumber ?? "Lettrée"}{b.lettrageCode ? ` · ${b.lettrageCode}` : ""}</span>
+                        ? <span className="rounded-full bg-lime-soft px-2.5 py-0.5 text-[11px] font-semibold text-slate-800">{ledger?.pieceNumber ?? "Lettrée"}{b.lettrageCode ? ` · ${b.lettrageCode}` : ""}</span>
                         : <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">Non rapprochée</span>}
                     </td>
-                    <td className="py-2">{b.matchedLedgerLineId && <button onClick={() => onUnmatch(b.id)} className="text-xs text-slate-500 underline-offset-2 hover:underline">Détacher</button>}</td>
+                    <td className="py-2.5">{b.matchedLedgerLineId && <button onClick={() => onUnmatch(b.id)} className="text-xs text-slate-500 underline-offset-2 hover:underline">Détacher</button>}</td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
+        </div>
+      </section>
+
+      {/* Import en masse Excel — intégré à la Banque */}
+      <section className="card mt-4 p-6" id="import-excel">
+        <h2 className="text-[17px] font-semibold text-slate-900">Import en masse Excel</h2>
+        <p className="mt-1 text-[13px] text-slate-500">
+          Modèle téléchargeable, aperçu contrôlé, écritures vérifiées débit = crédit par <span className="font-mono">packages/import-engine</span> — importées en brouillons dans le journal.
+        </p>
+        <div className="mt-4">
+          <BulkImportPage embedded existingEntries={existingEntries} onImportEntries={onImportEntries} />
         </div>
       </section>
     </div>
