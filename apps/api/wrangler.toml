@@ -1,4 +1,4 @@
-name = "kessef-api"
+name = "kessef-web"
 account_id = "99bee5e49f17b463a11027813ef71b80"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
@@ -8,7 +8,7 @@ compatibility_flags = ["nodejs_compat"]
 enabled = true
 
 [vars]
-ALLOWED_ORIGINS = "https://kessef.ma,http://localhost:5173"
+ALLOWED_ORIGINS = "https://kessef-web.pages.dev,https://kessef.ma,http://localhost:5173"
 SESSION_COOKIE_NAME = "kessef_session"
 
 # --- Resource IDs below were created 2026-12-21 (see DEPLOY.md §0bis) ---
@@ -32,8 +32,7 @@ migrations_dir = "../../packages/db/migrations/tenant"
 
 [[kv_namespaces]]
 binding = "TENANT_CACHE"
-id = "REPLACE_WITH_TENANT_CACHE_KV_ID"
-preview_id = "REPLACE_WITH_TENANT_CACHE_KV_PREVIEW_ID"
+id = "943dca57192a45f2abc919598042f800"
 
 [[r2_buckets]]
 binding = "FILES_BUCKET"
@@ -61,44 +60,3 @@ max_batch_size = 1
 max_batch_timeout = 5
 max_retries = 3
 dead_letter_queue = "kessef-import-jobs-dlq"
-
-[env.staging]
-name = "kessef-api-staging"
-
-[env.staging.vars]
-ALLOWED_ORIGINS = "https://staging.kessef.ma,http://localhost:5173"
-SESSION_COOKIE_NAME = "kessef_staging_session"
-
-[[env.staging.d1_databases]]
-binding = "CONTROL_DB"
-database_name = "kessef-control-staging"
-database_id = "REPLACE_WITH_STAGING_CONTROL_DB_ID"
-migrations_dir = "../../packages/db/migrations/control"
-
-[[env.staging.d1_databases]]
-binding = "TENANT_DB_001"
-database_name = "kessef-tenant-atlas-negoce-staging"
-database_id = "REPLACE_WITH_STAGING_TENANT_001_DB_ID"
-migrations_dir = "../../packages/db/migrations/tenant"
-
-[[env.staging.kv_namespaces]]
-binding = "TENANT_CACHE"
-id = "REPLACE_WITH_STAGING_TENANT_CACHE_KV_ID"
-
-[[env.staging.r2_buckets]]
-binding = "FILES_BUCKET"
-bucket_name = "kessef-files-staging"
-
-[[env.staging.queues.producers]]
-binding = "EDI_QUEUE"
-queue = "kessef-edi-jobs-staging"
-
-[[env.staging.queues.producers]]
-binding = "IMPORT_QUEUE"
-queue = "kessef-import-jobs-staging"
-
-[[env.staging.queues.consumers]]
-queue = "kessef-edi-jobs-staging"
-max_batch_size = 5
-max_batch_timeout = 10
-max_retries = 3
