@@ -1,0 +1,62 @@
+/**
+ * Typed API client.
+ * In production this uses Hono's RPC client: hc<AppType>(...) imported from
+ * apps/api (which exports `type AppType = typeof app`). The end-to-end type
+ * safety is preserved there; this local fallback keeps apps/web buildable
+ * without a cross-app source import in the demo/preview environment.
+ * Requests go through the Vite dev proxy (/api -> http://127.0.0.1:8787),
+ * never directly to another service from the browser.
+ */
+const API_BASE_URL = import.meta.env.VITE_API_URL?.replace(/\/+$/, "") || "";
+
+let activeOrgId: string | null = null;
+export function setActiveOrgId(orgId: string | null): void { activeOrgId = orgId; }
+export function getActiveOrgId(): string | null { return activeOrgId; }
+
+export async function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  const headers = new Headers(init.headers);
+  headers.set("Content-Type", "application/json");
+  if (activeOrgId) headers.set("X-Kessef-Org-Id", activeOrgId);
+  return fetch(`${API_BASE_URL}${path}`, { ...init, headers, credentials: "include" });
+}
+
+export type LedgerApiError = {
+  code: string;
+  message: string;
+  totalDebitCentimes?: number;
+  totalCreditCentimes?: number;
+};
+
+export async function readApiError(res: Response): Promise<LedgerApiError> {
+  try {
+    const body = (await res.json()) as Partial<LedgerApiError>;
+    return {
+      code: body.code ?? `HTTP_${res.status}`,
+      message: body.message ?? res.statusText,
+      totalDebitCentimes: body.totalDebitCentimes,
+      totalCreditCentimes: body.totalCreditCentimes,
+    };
+  } catch {
+    return { code: `HTTP_${res.status}`, message: res.statusText };
+  }
+}
+
+/** Example of the production hc() call shape (see apps/api/src/index.ts AppType):
+ *  const res = await api.api.ledger.entries.$post({ json: { fiscalYearId, journalId, entryDate, postImmediately: true, lines } })
+ */
+export const ledgerApi = {
+  createEntry: (payload: unknown) =>
+    apiFetch("/api/ledger/entries", { method: "POST", body: JSON.stringify(payload) }),
+  listEntries: (qs = "") => apiFetch(`/api/ledger/entries${qs}`),
+  balance: (qs = "") => apiFetch(`/api/ledger/reports/balance${qs}`),
+  accounts: () => apiFetch("/api/ledger/accounts"),
+  journals: () => apiFetch("/api/ledger/journals"),
+  bankAccounts: () => apiFetch("/api/ledger/bank/accounts"),
+  bankSuggestions: (bankAccountId: string) =>
+    apiFetch(`/api/ledger/bank/reconciliation/suggestions?bankAccountId=${encodeURIComponent(bankAccountId)}`),
+  bankAutoMatch: (bankAccountId: string) =>
+    apiFetch("/api/ledger/bank/reconciliation/auto-match", { method: "POST", body: JSON.stringify({ bankAccountId }) }),
+  createImportJob: (payload: { fiscalYear: number; defaultJournalCode?: string; filename?: string; csvText: string }) =>
+    apiFetch("/api/ledger/imports", { method: "POST", body: JSON.stringify(payload) }),
+  importJobs: () => apiFetch("/api/ledger/imports"),
+};

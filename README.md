@@ -119,6 +119,29 @@ pnpm turbo test   # Vitest : équilibre, JJMM, centimes, lettrage, CGNC, TVA, Bi
 Les triggers SQL sont vérifiables sur SQLite local (les migrations
 `packages/db/migrations/**` sont du SQL standard, sans syntaxe propriétaire).
 
+
+## Modules ajoutés : Banque & Import en masse
+
+- **Rapprochement bancaire** (`apps/web` → page « Banque », API `/api/ledger/bank/*`) :
+  import de lignes de relevé signées (centimes), suggestions par montant exact +
+  date + libellé/tiers (`packages/ledger-engine/src/reconciliation.ts`),
+  approbation humaine → lettrage des deux côtés. Même esprit que le tableau
+  « Mismatches found » de la référence : candidats surlignés, score, « pourquoi ».
+- **Import Excel/CSV en masse** (`packages/import-engine`, page « Import Excel »,
+  API `/api/ledger/imports`) : `.xlsx` converti en CSV dans le navigateur
+  (SheetJS, chargé à la demande), parsing `;`/`,` + dates JJMM/FR/ISO,
+  regroupement Date+Journal+Pièce, validation débit=crédit par écriture.
+  En production : fichier → R2 → **Queue `kessef-import-jobs`** → écritures en
+  **brouillon** dans la D1 du tenant + rapport JSON dans R2. Rien n'est posté
+  automatiquement.
+
+## Build & déploiement (Git + Cloudflare)
+
+Voir **[DEPLOY.md](./DEPLOY.md)** — toutes les commandes : création des
+ressources Cloudflare, `wrangler d1 migrations apply` (local/remote),
+`wrangler d1 execute --file/--command`, déploiement Worker (API) et Pages (web),
+onboarding d'un tenant, et checklist de première mise en production.
+
 ## ⚠ Avant un dépôt réel à la DGI
 
 Vérifiez les noms d'éléments XML SIMPL-IS/SIMPL-TVA (`packages/ma-edi`) et le

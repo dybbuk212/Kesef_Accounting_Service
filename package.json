@@ -1,0 +1,30 @@
+{
+  "name": "kessef",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@9.12.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "turbo build",
+    "dev": "turbo dev",
+    "lint": "turbo lint",
+    "typecheck": "turbo typecheck",
+    "test": "vitest run packages/ledger-engine/test packages/ma-cgnc/test packages/ma-edi/test packages/import-engine/test",
+    "test:watch": "vitest packages/ledger-engine/test packages/ma-cgnc/test packages/ma-edi/test packages/import-engine/test",
+    "dev:web": "pnpm --filter @kessef/web dev",
+    "dev:api": "pnpm --filter @kessef/api dev",
+    "db:control": "wrangler d1 migrations apply kessef-control --local",
+    "files": "git ls-files > files.txt 2>/dev/null || find . -type f -not -path './node_modules/*' -not -path './.git/*' | sort > files.txt"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.8",
+    "turbo": "^2.3.3"
+  }
+}
