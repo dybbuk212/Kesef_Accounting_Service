@@ -1,0 +1,68 @@
+.github/workflows/deploy.yml
+  h_3821ba613e4c4a 15,22-28,30
+apps/web/package.json
+  h_3821ba613e4c4a 17
+apps/web/src/App.tsx
+  h_3821ba613e4c4a 10,114
+apps/web/src/components/journal-grid/JournalGrid.tsx
+  h_3821ba613e4c4a 2,227-237
+apps/web/src/components/layout/AppShell.tsx
+  h_3821ba613e4c4a 4-5,10,14,16,18,20-21,24-28,30-34,69,79-84,86,90,100-101,105-106,110,113-114,116,127-128,132,155,159,163,167-168,172,176,179,183,185,191,193,199-200,226
+apps/web/src/index.css
+  h_3821ba613e4c4a 82-93
+apps/web/src/pages/BalancePage.tsx
+  h_3821ba613e4c4a 313
+apps/web/src/pages/DashboardPage.tsx
+  h_3821ba613e4c4a 3,9-13,23,29,33,35-36,40-70,83,97,100,104,107-108,110,113-117,120,122-123,126-127,130-138,141-148,152-156,159,162-164,172,183,185,195-200,202-205,212-230,234-236,238,240,242-243,246-261,267-273,275-294,296-307,310-311,315-317
+apps/web/src/pages/GrandLivrePage.tsx
+  h_3821ba613e4c4a 4-5,32-35,42,45-48
+apps/web/src/pages/JournalEntryPage.tsx
+  h_3821ba613e4c4a 5-6,21-25,27-29,32-36,47,67
+apps/web/src/pages/PayrollPage.tsx
+  h_3821ba613e4c4a 1-428
+apps/web/vite.config.ts
+  h_3821ba613e4c4a 15,19-25
+files.txt
+  h_3821ba613e4c4a 55,96,105,117-122
+package.json
+  h_3821ba613e4c4a 27,34-35
+packages/ledger-engine/package.json
+  h_3821ba613e4c4a 18
+packages/ma-cgnc/src/accounts-seed.ts
+  h_3821ba613e4c4a 97
+packages/ma-cgnc/src/classify.ts
+  h_3821ba613e4c4a 1-138
+packages/ma-cgnc/src/index.ts
+  h_3821ba613e4c4a 9
+packages/ma-cgnc/test/classify.test.ts
+  h_3821ba613e4c4a 1-66
+packages/ma-payroll/package.json
+  h_3821ba613e4c4a 1-17
+packages/ma-payroll/src/index.ts
+  h_3821ba613e4c4a 1-2
+packages/ma-payroll/src/payroll.ts
+  h_3821ba613e4c4a 1-178
+packages/ma-payroll/src/primes-catalog.ts
+  h_3821ba613e4c4a 1-111
+packages/ma-payroll/test/payroll.test.ts
+  h_3821ba613e4c4a 1-68
+packages/ma-payroll/tsconfig.json
+  h_3821ba613e4c4a 1-10
+pnpm-lock.yaml
+  h_3821ba613e4c4a 11,24-25,65,81-83,138-139,145-146,854-855,857,865-866,1456-1457,1576-1578,1682-1684,1689-1695,1698,1738-1740,1816,1823,2275,2277-2278,2280,2284,2783,2934,3007,3009-3011,3014-3015,3018,3022,3042,3052,3057
+sql/console/05-seed.sql
+  h_3821ba613e4c4a 59
+sql/kessef-full-setup.sql
+  h_3821ba613e4c4a 333
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "89664b6157b435bfdd798b804b5c908c9f60b09b",
+  "prompts": {},
+  "humans": {
+    "h_3821ba613e4c4a": {
+      "author": "dybbuk <jkharchafi@outlook.com>"
+    }
+  }
+}
