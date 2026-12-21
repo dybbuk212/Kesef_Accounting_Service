@@ -1,0 +1,36 @@
+apps/web/src/App.tsx
+  h_3821ba613e4c4a 106-107
+apps/web/src/components/layout/AppShell.tsx
+  h_3821ba613e4c4a 4,10,23,26-27,29,31,38-45,97,107,112-113
+apps/web/src/pages/BalancePage.tsx
+  h_3821ba613e4c4a 5,8-9,192-229,235-248,251-274,276,309,311-343,345-347,349,351
+apps/web/src/pages/BankReconciliationPage.tsx
+  h_3821ba613e4c4a 3,6-9,14,17-19,36-69,73,84,130-154,158-175,178-196,199-276,280-294,296-298,302-305,310,318-321,323,326,334-344
+apps/web/src/pages/BulkImportPage.tsx
+  h_3821ba613e4c4a 8,38,121,129
+apps/web/src/pages/ChartOfAccountsPage.tsx
+  h_3821ba613e4c4a 2-3,5,24-37,42,44-53,58,62,68-69,91,104
+apps/web/src/pages/DashboardPage.tsx
+  h_3821ba613e4c4a 6,107
+apps/web/src/pages/GrandLivrePage.tsx
+  h_3821ba613e4c4a 3-28,46-80,86-92,94-185
+apps/web/src/pages/JournalEntryPage.tsx
+  h_3821ba613e4c4a 7,20,22-30,33
+apps/web/src/pages/PayrollPage.tsx
+  h_3821ba613e4c4a 2,8,12-13,140-152,164,178,342-460,463-489,491-498,505
+files.txt
+  h_3821ba613e4c4a 103
+packages/ma-cgnc/test/audit-balance.test.ts
+  h_3821ba613e4c4a 1-43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e6ff247fa4dc0d3b9bf04e067ae9fc12a6470af5",
+  "prompts": {},
+  "humans": {
+    "h_3821ba613e4c4a": {
+      "author": "dybbuk <jkharchafi@outlook.com>"
+    }
+  }
+}
